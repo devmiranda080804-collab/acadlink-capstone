@@ -65,9 +65,18 @@
 
     /* ── Panels ── */
     .db-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; margin-top: 22px; }
-    .db-panel { background: #fff; border: 1px solid var(--db-line); border-radius: 16px; padding: 18px 18px 8px; min-width: 0; }
+    /* Every panel has the same height; a long list scrolls inside its panel (the heading stays
+       on top) so one busy panel never stretches the others in its row. */
+    .db-panel { --db-panel-h: 440px; display: flex; flex-direction: column; height: var(--db-panel-h); overflow-y: auto; overflow-x: hidden;
+        background: #fff; border: 1px solid var(--db-line); border-radius: 16px; padding: 0 18px 8px; min-width: 0;
+        scrollbar-width: thin; scrollbar-color: #d5dbe8 transparent; overscroll-behavior: contain; }
+    .db-panel::-webkit-scrollbar { width: 6px; }
+    .db-panel::-webkit-scrollbar-thumb { background: #d5dbe8; border-radius: 999px; }
+    .db-panel > * { flex-shrink: 0; }
     .db-panel.wide { grid-column: 1 / -1; }
-    .db-panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .db-panel-head { position: sticky; top: 0; z-index: 2; background: #fff; display: flex; align-items: center; gap: 10px; padding: 18px 0 8px; }
+    .db-panel > .db-empty, .db-panel > .db-timeline > .db-empty { flex: 1; justify-content: center; }
+    .db-panel > .db-timeline:has(> .db-empty) { flex: 1; display: flex; flex-direction: column; }
     .db-panel-icon { width: 34px; height: 34px; border-radius: 10px; background: #eef2fa; color: var(--db-navy); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .db-panel-title { font-size: 15.5px; font-weight: 800; color: var(--db-ink); }
     .db-count { margin-left: 2px; padding: 2px 8px; border-radius: 999px; background: #eef2fa; color: var(--db-navy); font-size: 11.5px; font-weight: 800; }
@@ -129,6 +138,8 @@
         .db-date { display: none; }
         .db-kpis { margin: -38px 8px 0; }
         .db-grid { grid-template-columns: 1fr; }
+        /* stacked on a phone: an empty panel stays short, a long one still scrolls */
+        .db-panel { height: auto; max-height: var(--db-panel-h); }
     }
     @media (prefers-reduced-motion: reduce) { .db-rise { animation: none; } a.db-kpi:hover, .db-action:hover { transform: none; } }
 </style>
