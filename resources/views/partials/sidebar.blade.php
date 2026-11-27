@@ -165,7 +165,7 @@
                 <button type="button" class="sb-action sb-signout" title="Sign out" onclick="typeof openLogoutModal === 'function' ? openLogoutModal() : document.getElementById('logout-form').submit()">{!! \App\Support\SidebarMenu::icon('logout') !!}<span>Sign out</span></button>
             </div>
         </div>
-        <form id="logout-form" method="POST" action="{{ url('/logout') }}" style="display:none;">@csrf</form>
+        <form id="logout-form" method="POST" action="{{ url('/logout') }}" data-loading-text="Signing out…" style="display:none;">@csrf</form>
     </div>
 
     <script>
