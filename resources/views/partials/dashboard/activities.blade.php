@@ -12,7 +12,7 @@
                 $days = (int) now('Asia/Manila')->startOfDay()->diffInDays($activity->activity_date->copy()->startOfDay(), false);
                 $when = $days <= 0 ? 'Today' : ($days === 1 ? 'Tomorrow' : 'In ' . $days . ' days');
             @endphp
-            <div class="db-event">
+            <a class="db-event" href="{{ url($url) }}" title="Open the calendar">
                 <div class="db-event-date">
                     <div class="m">{{ $activity->activity_date->format('M') }}</div>
                     <div class="d">{{ $activity->activity_date->format('d') }}</div>
@@ -22,7 +22,7 @@
                     <div class="db-row-meta">{!! \App\Support\SidebarMenu::icon('pin', 'db-icon') !!}{{ $activity->location ?? 'No location' }}</div>
                     <span class="db-event-when {{ $days <= 0 ? 'today' : '' }}">{{ $when }}</span>
                 </div>
-            </div>
+            </a>
         @empty
             <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('calendar', 'db-icon') !!}</span>No upcoming activities.</div>
         @endforelse

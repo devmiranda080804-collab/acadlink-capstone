@@ -114,14 +114,14 @@
                             <a class="db-more" href="{{ url('/program-head/template-review') }}">View all {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
                         @forelse($reviewTemplates as $template)
-                            <div class="db-row">
+                            <a class="db-row" href="{{ \App\Support\FileLinks::view('template', $template->id) }}" title="Open {{ $template->title }}">
                                 @include('partials.dashboard.file', ['type' => $template->file_type])
                                 <div class="db-row-main">
                                     <div class="db-row-title">{{ $template->title }}</div>
                                     <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }} · Sent by the Dean</div>
                                 </div>
                                 <span class="db-pill ok">Received</span>
-                            </div>
+                            </a>
                         @empty
                             <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('inbox', 'db-icon') !!}</span>No templates have been sent to your program yet.</div>
                         @endforelse

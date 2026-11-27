@@ -118,14 +118,14 @@
                             <a class="db-more" href="{{ url('/faculty/my-template') }}">Templates {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
                         @forelse($revisionTemplates as $template)
-                            <div class="db-row">
+                            <a class="db-row" href="{{ \App\Support\FileLinks::view('template', $template->id) }}" title="Open {{ $template->title }}" onclick="markTemplateViewed({{ $template->id }})">
                                 @include('partials.dashboard.file', ['type' => $template->file_type])
                                 <div class="db-row-main">
                                     <div class="db-row-title">{{ $template->title }}</div>
                                     <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }}</div>
                                 </div>
                                 <span class="db-pill new">New</span>
-                            </div>
+                            </a>
                         @empty
                             <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('inbox', 'db-icon') !!}</span>The Dean hasn't sent any templates to your program yet.</div>
                         @endforelse
@@ -139,13 +139,13 @@
                             <a class="db-more" href="{{ url('/faculty/announcements') }}">View all {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
                         @forelse($recentAnnouncements as $ann)
-                            <div class="db-row">
+                            <a class="db-row" href="{{ url('/faculty/announcements') }}" title="Open announcements">
                                 <span class="db-file other">{!! \App\Support\SidebarMenu::icon('megaphone', 'db-icon') !!}</span>
                                 <div class="db-row-main">
                                     <div class="db-row-title">{{ $ann->title }}</div>
                                     <div class="db-row-meta">{{ $ann->user->name }} · {{ $ann->created_at->diffForHumans() }}</div>
                                 </div>
-                            </div>
+                            </a>
                         @empty
                             <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('megaphone', 'db-icon') !!}</span>No announcements.</div>
                         @endforelse
@@ -162,11 +162,11 @@
                         @if($myCourses->isNotEmpty())
                             <div class="db-courses">
                                 @foreach($myCourses as $ca)
-                                    <div class="db-course">
+                                    <a class="db-course" href="{{ url('/faculty/course-coordination') }}" title="Open Course Coordination">
                                         <span class="db-course-code">{{ $ca->course->code }}</span>
                                         <div class="db-course-title">{{ $ca->course->title }}</div>
                                         <div class="db-course-meta">{{ $ca->course->program }} · {{ $ca->school_year }} · {{ $ca->semester }}</div>
-                                    </div>
+                                    </a>
                                 @endforeach
                             </div>
                         @else
@@ -190,6 +190,16 @@
         </div>
     </div>
     <script>
+        // Opening a template from the dashboard counts as seeing it, like on the Templates page.
+        function markTemplateViewed(id) {
+            var csrf = document.querySelector('meta[name="csrf-token"]');
+            if (!csrf) return;
+            fetch('/faculty/my-template/' + id + '/view', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf.content, 'Accept': 'application/json' },
+                keepalive: true,
+            }).catch(function () {});
+        }
         function openLogoutModal() { document.getElementById('logout-confirm-overlay').style.display = 'flex'; }
         document.getElementById('logout-confirm-overlay').addEventListener('click', function(e) { if (e.target === this) this.style.display = 'none'; });
     </script>

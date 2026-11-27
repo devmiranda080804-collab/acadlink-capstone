@@ -88,6 +88,11 @@
     .db-row { display: flex; align-items: center; gap: 12px; padding: 11px 8px; margin: 0 -8px; border-radius: 12px; transition: background-color .15s ease; }
     .db-row + .db-row { border-top: 1px solid #f1f3f8; }
     .db-row:hover { background: #f8f9fc; }
+    /* rows, events and course cards that open something are plain links */
+    a.db-row, a.db-event, a.db-course { display: flex; text-decoration: none; color: inherit; cursor: pointer; }
+    a.db-course { display: block; }
+    a.db-row:hover .db-row-title, a.db-event:hover .db-row-title { color: var(--db-navy); text-decoration: underline; text-underline-offset: 2px; }
+    a.db-row:focus-visible, a.db-event:focus-visible, a.db-course:focus-visible { outline: 2px solid var(--db-navy); outline-offset: 2px; }
     .db-row-main { flex: 1; min-width: 0; }
     .db-row-title { font-size: 14px; font-weight: 700; color: var(--db-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .db-row-meta { font-size: 12.5px; color: var(--db-muted); font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
