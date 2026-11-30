@@ -22,9 +22,10 @@ class AnalyticsService
 {
     // (1) Instructional Compliance Report — built entirely on the existing Submissions &
     // Deadline data (SubmissionRequirement + Submission), not a new concept.
-    public function complianceReport(string|array|null $program = null, ?int $facultyId = null): array
+    public function complianceReport(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null): array
     {
         $requirements = SubmissionRequirement::when($program, fn($q) => $q->whereIn('program', (array) $program))
+            ->when($schoolYear && $semester, fn($q) => self::inTerm($q, $schoolYear, $semester))
             ->with(['submissions' => fn($q) => $facultyId ? $q->where('faculty_id', $facultyId) : $q])
             ->get();
 
@@ -38,6 +39,7 @@ class AnalyticsService
         $totalExpected = 0;
         $totalSubmitted = 0;
         $totalOnTime = 0;
+        $totalLate = 0;
         $outstanding = [];
 
         foreach ($requirements as $req) {
@@ -66,7 +68,8 @@ class AnalyticsService
 
             $totalExpected += $expectedCount;
             $totalSubmitted += count($submittedIds);
-            $totalOnTime += $onTimeCount;
+            $totalOnTime += min($onTimeCount, count($submittedIds));
+            $totalLate += max(0, count($submittedIds) - $onTimeCount);
 
             if (!$facultyId && $req->per_course) {
                 foreach ($courses->whereNotIn('id', $submittedIds) as $course) {
@@ -103,6 +106,8 @@ class AnalyticsService
             'compliance_rate' => $totalExpected > 0 ? round($totalSubmitted / $totalExpected * 100, 1) : 0,
             'on_time_rate'    => $totalExpected > 0 ? round($totalOnTime / $totalExpected * 100, 1) : 0,
             'by_type'         => $byType,
+            // On time + late + missing = expected: the Submission status chart.
+            'status'          => ['on_time' => min($totalOnTime, $totalSubmitted), 'late' => $totalLate, 'missing' => max(0, $totalExpected - $totalSubmitted)],
             'outstanding'     => $outstanding,
         ];
     }
@@ -110,9 +115,10 @@ class AnalyticsService
     // (2) Assessment Coverage Report — actual Bloom's-level item counts (from finalized
     // exams' real ExamQuestion.bloom_level, via Exam::tosBreakdown()) vs. each course's own
     // TOS target for the same grading period (via CourseTopic::targetBreakdown()).
-    public function assessmentCoverageReport(string|array|null $program = null, ?int $facultyId = null): array
+    public function assessmentCoverageReport(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null): array
     {
         $exams = Exam::where('status', 'finalized')
+            ->when($schoolYear && $semester, fn($q) => $q->whereHas('programAssignment', fn($a) => $a->where('school_year', $schoolYear)->where('semester', $semester)))
             ->whereNotNull('target_items')
             ->with(['sections.questions.children', 'programAssignment.course'])
             ->when($facultyId, fn($q) => $q->where('faculty_id', $facultyId))
@@ -228,5 +234,115 @@ class AnalyticsService
         }
 
         return ['school_year' => $schoolYear, 'semester' => $semester, 'courses' => $rows];
+    }
+
+    // Requirements of a term; older ones saved without a term follow the current term
+    // (as on the Submissions and Course Filing pages).
+    protected static function inTerm($query, string $schoolYear, string $semester)
+    {
+        $isCurrent = $schoolYear === AcademicTerm::currentSchoolYear() && $semester === AcademicTerm::currentSemester();
+
+        return $query->where(function ($q) use ($schoolYear, $semester, $isCurrent) {
+            $q->where(fn ($t) => $t->where('school_year', $schoolYear)->where('semester', $semester));
+            if ($isCurrent) {
+                $q->orWhereNull('school_year');
+            }
+        });
+    }
+
+    // (5) Monthly trends for the term: files submitted on time vs late (Submissions and
+    // Deadline), and exams created vs finalized (Exam Builder). Months run from the first
+    // recorded activity of the term to its last (to this month for the current term).
+    public function monthlyTrends(string|array|null $program, ?int $facultyId, string $schoolYear, string $semester): array
+    {
+        $requirementIds = self::inTerm(SubmissionRequirement::query(), $schoolYear, $semester)
+            ->when($program, fn ($q) => $q->whereIn('program', (array) $program))
+            ->pluck('id');
+        $submissions = Submission::whereIn('requirement_id', $requirementIds)
+            ->when($facultyId, fn ($q) => $q->where('faculty_id', $facultyId))
+            ->get(['status', 'submitted_at', 'created_at']);
+
+        $exams = Exam::whereHas('programAssignment', function ($a) use ($schoolYear, $semester, $program) {
+            $a->where('school_year', $schoolYear)->where('semester', $semester)
+                ->when($program, fn ($q) => $q->whereHas('course', fn ($c) => $c->whereIn('program', (array) $program)));
+        })
+            ->when($facultyId, fn ($q) => $q->where('faculty_id', $facultyId))
+            ->get(['status', 'created_at', 'finalized_at']);
+
+        $dates = collect()
+            ->concat($submissions->map(fn ($s) => $s->submitted_at ?? $s->created_at)->all())
+            ->concat($exams->pluck('created_at')->all())
+            ->concat($exams->pluck('finalized_at')->all())
+            ->filter();
+        if ($dates->isEmpty()) {
+            return ['months' => [], 'submitted_on_time' => [], 'submitted_late' => [], 'exams_created' => [], 'exams_finalized' => [], 'exam_total' => 0, 'exam_finalized_total' => 0];
+        }
+
+        $isCurrent = $schoolYear === AcademicTerm::currentSchoolYear() && $semester === AcademicTerm::currentSemester();
+        $end = ($isCurrent ? now() : $dates->max())->copy()->startOfMonth();
+        $start = $dates->min()->copy()->startOfMonth();
+        // At least 4 months so a trend reads as one, at most 8 (a semester and its edges).
+        if ($start->diffInMonths($end) < 3) {
+            $start = $end->copy()->subMonths(3);
+        }
+        if ($start->diffInMonths($end) > 7) {
+            $start = $end->copy()->subMonths(7);
+        }
+
+        $keys = [];
+        for ($m = $start->copy(); $m <= $end; $m->addMonth()) {
+            $keys[$m->format('Y-m')] = $m->format('M Y');
+        }
+        $count = function ($items, $dateOf) use ($keys) {
+            $out = array_fill_keys(array_keys($keys), 0);
+            foreach ($items as $item) {
+                $d = $dateOf($item);
+                if ($d && isset($out[$d->format('Y-m')])) {
+                    $out[$d->format('Y-m')]++;
+                }
+            }
+            return array_values($out);
+        };
+
+        return [
+            'months'            => array_values($keys),
+            'submitted_on_time' => $count($submissions->where('status', 'submitted'), fn ($s) => $s->submitted_at ?? $s->created_at),
+            'submitted_late'    => $count($submissions->where('status', 'late'), fn ($s) => $s->submitted_at ?? $s->created_at),
+            'exams_created'     => $count($exams, fn ($e) => $e->created_at),
+            'exams_finalized'   => $count($exams->where('status', 'finalized'), fn ($e) => $e->finalized_at),
+            'exam_total'           => $exams->count(),
+            'exam_finalized_total' => $exams->where('status', 'finalized')->count(),
+        ];
+    }
+
+    // (6) Course filing status for the term: every per-course requirement of every course
+    // with an instructor, and where its file stands with the Secretary (Course Filing).
+    // A course is fully filed when every one of its required files is validated.
+    public function courseFilingStatus(string|array|null $program, ?int $facultyId, string $schoolYear, string $semester): array
+    {
+        $faculty = $facultyId ? User::find($facultyId) : null;
+        $requirements = self::inTerm(SubmissionRequirement::where('per_course', true), $schoolYear, $semester)
+            ->when($program, fn ($q) => $q->whereIn('program', (array) $program))
+            ->get();
+
+        $status = ['validated' => 0, 'pending' => 0, 'returned' => 0, 'missing' => 0];
+        $courseDone = [];
+        foreach ($requirements as $req) {
+            $courses = $req->courses($faculty);
+            $files = Submission::where('requirement_id', $req->id)->whereIn('course_id', $courses->pluck('id'))
+                ->get(['course_id', 'filing_status'])->keyBy('course_id');
+            foreach ($courses as $course) {
+                $file = $files->get($course->id);
+                $state = !$file ? 'missing' : ($file->filing_status ?: 'pending');
+                $status[$state] = ($status[$state] ?? 0) + 1;
+                $courseDone[$course->id] = ($courseDone[$course->id] ?? true) && $state === 'validated';
+            }
+        }
+
+        return [
+            'status'        => $status,
+            'courses'       => count($courseDone),
+            'courses_filed' => count(array_filter($courseDone)),
+        ];
     }
 }

@@ -21,8 +21,10 @@ class AnalyticsController extends Controller
             'semester'    => $semester,
             'schoolYears' => AcademicTerm::selectableSchoolYears(),
             'semesters'   => AcademicTerm::semesters(),
-            'compliance'   => $analytics->complianceReport($program, $facultyId),
-            'coverage'     => $analytics->assessmentCoverageReport($program, $facultyId),
+            'compliance'   => $analytics->complianceReport($program, $facultyId, $schoolYear, $semester),
+            'coverage'     => $analytics->assessmentCoverageReport($program, $facultyId, $schoolYear, $semester),
+            'trends'       => $analytics->monthlyTrends($program, $facultyId, $schoolYear, $semester),
+            'filing'       => $analytics->courseFilingStatus($program, $facultyId, $schoolYear, $semester),
             'activity'     => $analytics->facultyActivitySummary($program, $facultyId, $schoolYear, $semester),
             'coordination' => $analytics->courseCoordinationStatusReport($program, $schoolYear, $semester),
         ]);

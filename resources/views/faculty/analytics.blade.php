@@ -226,36 +226,12 @@
                     </select>
                 </form>
             </div>
-
-            {{-- Stat cards: Instructional Compliance --}}
-            <div class="stat-cards">
-                <div class="stat-card">
-                    <div class="stat-card-header">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-                        Compliance Rate
-                    </div>
-                    <div class="stat-value">{{ $compliance['compliance_rate'] }}%</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-card-header">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        On-Time Rate
-                    </div>
-                    <div class="stat-value">{{ $compliance['on_time_rate'] }}%</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-card-header">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        Exams Finalized
-                    </div>
-                    <div class="stat-value">{{ $activity['faculty'][0]['exams_finalized'] ?? 0 }}</div>
-                </div>
-            </div>
+            @include('partials.analytics.overview', ['scope' => 'own'])
 
             {{-- 1. Instructional Compliance Report --}}
             <div class="report-panel">
                 <div class="report-title">Instructional Compliance Report</div>
-                <div class="report-sub">Your submission status against active Submissions &amp; Deadline requirements, by type (all-time — not affected by the term filter above)</div>
+                <div class="report-sub">Your submission status against active Submissions &amp; Deadline requirements, by type — selected term</div>
                 <table class="report-table">
                     <thead><tr><th>Requirement Type</th><th>Expected</th><th>Submitted</th><th>On Time</th></tr></thead>
                     <tbody>
@@ -274,11 +250,6 @@
             </div>
 
             {{-- 2. Assessment Coverage Report --}}
-            <div class="chart-panel-full">
-                <div class="chart-title">Assessment Coverage Report — Bloom's Taxonomy (Actual vs. TOS Target)</div>
-                <div class="report-sub">Item counts from your finalized exams compared to each course's Table of Specifications target, {{ $coverage['exams_analyzed'] }} exam(s) analyzed (all-time — not affected by the term filter above)</div>
-                <div class="chart-wrap"><canvas id="bloomChart" height="100"></canvas></div>
-            </div>
 
             <div class="report-panel">
                 <div class="report-title">Coverage by Course</div>
@@ -351,37 +322,6 @@
 
         </div>
     </div>
-
-    {{-- Chart.js CDN --}}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-
-    <script>
-        var GOLD = '#c9963a';
-        var NAVY = '#0f2557';
-
-        var bloomLabels = @json(array_keys($coverage['by_level']));
-        var bloomActual = @json(array_values(array_map(fn($r) => $r['actual'], $coverage['by_level'])));
-        var bloomTarget = @json(array_values(array_map(fn($r) => $r['target'], $coverage['by_level'])));
-
-        var bloomCtx = document.getElementById('bloomChart').getContext('2d');
-        new Chart(bloomCtx, {
-            type: 'bar',
-            data: {
-                labels: bloomLabels,
-                datasets: [
-                    { label: 'Actual', data: bloomActual, backgroundColor: NAVY, borderRadius: 3, barPercentage: 0.7 },
-                    { label: 'TOS Target', data: bloomTarget, backgroundColor: GOLD, borderRadius: 3, barPercentage: 0.7 }
-                ]
-            },
-            options: {
-                plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } } },
-                scales: {
-                    y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#f0f0f0' } },
-                    x: { ticks: { font: { size: 11 } }, grid: { display: false } }
-                }
-            }
-        });
-    </script>
 
 
     <div id="logout-confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;align-items:center;justify-content:center;">
