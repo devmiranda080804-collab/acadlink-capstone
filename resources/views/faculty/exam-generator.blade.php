@@ -1226,7 +1226,10 @@
         <div class="modal" style="width:400px;">
             <div class="modal-title">Delete Exam</div>
             <div style="font-size:12.5px;color:#444;margin-bottom:18px;">
-                Delete <strong id="delete-exam-title"></strong> and all its sections/questions? This cannot be undone. Finalized exams cannot be deleted.
+                Delete <strong id="delete-exam-title"></strong> and all its sections/questions? Its questions are also removed from your Item Bank. This cannot be undone.
+            </div>
+            <div id="delete-exam-finalized-note" style="display:none;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 10px;margin:-8px 0 16px;">
+                This exam is already finalized. Download a copy first if you still need it.
             </div>
             <div class="modal-error" id="delete-exam-error"></div>
             <div class="modal-actions">
@@ -1748,7 +1751,7 @@
             answerKeyBtn.href = finalized ? '/faculty/exam-generator/' + currentExam.id + '/answer-key' : '#';
 
             var deleteBtn = document.getElementById('btn-delete-exam');
-            deleteBtn.disabled = finalized; // backend also blocks this; disabled here just avoids a round trip
+            deleteBtn.disabled = false; // drafts and finalized exams can both be deleted
 
             await loadExamTosTarget();
             renderEB();
@@ -1806,6 +1809,7 @@
             if (!currentExam) return;
             document.getElementById('delete-exam-error').style.display = 'none';
             document.getElementById('delete-exam-title').textContent = currentExam.title;
+            document.getElementById('delete-exam-finalized-note').style.display = currentExam.status === 'finalized' ? 'block' : 'none';
             document.getElementById('delete-exam-overlay').classList.add('open');
         }
         function closeDeleteExamModal() {

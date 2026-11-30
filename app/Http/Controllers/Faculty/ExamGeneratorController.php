@@ -694,8 +694,8 @@ class ExamGeneratorController extends Controller
 
     public function destroy(Exam $exam)
     {
+        // Drafts and finalized exams alike can be deleted by the faculty member who made them.
         abort_unless($exam->faculty_id === auth()->id(), 403);
-        abort_if($exam->isFinalized(), 403, 'Finalized exams cannot be deleted.');
 
         $exam->delete();
 
