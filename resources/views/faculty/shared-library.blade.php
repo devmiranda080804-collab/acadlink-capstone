@@ -70,9 +70,9 @@
         .search-results-label { font-size: 12px; color: #888; margin-bottom: 14px; }
         .search-results-label strong { color: #1a1a2e; }
 
-        .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+        .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
         .lib-folder { font-size: 11px; color: #0f2557; background: #f0f4ff; border-radius: 4px; padding: 3px 7px; margin-bottom: 8px; align-self: flex-start; }
-        .lib-card { background: #fff; border: 1px solid #e4e4e4; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; transition: box-shadow 0.15s, transform 0.15s; }
+        .lib-card { background: #fff; border: 1px solid #e4e4e4; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; min-width: 0; transition: box-shadow 0.15s, transform 0.15s; }
         .lib-card:hover { box-shadow: 0 6px 18px rgba(15,37,87,0.1); transform: translateY(-2px); }
         .lib-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
         .lib-icon { font-size: 26px; line-height: 1; }
@@ -83,14 +83,17 @@
         .lib-desc { font-size: 11px; color: #888; line-height: 1.4; margin-bottom: 10px; flex: 1; }
         .lib-meta { font-size: 10.5px; color: #aaa; margin-bottom: 12px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
         .lib-meta .dot { color: #ddd; }
-        .lib-actions { display: flex; gap: 6px; }
+        .lib-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+        .lib-actions form { display: flex; }
+        /* history + delete stay together, at the end of the row (or of the next row on a narrow card) */
+        .lib-tools { display: flex; gap: 6px; flex-shrink: 0; margin-left: auto; }
         .lib-collab { font-size: 10.5px; color: #6b7280; line-height: 1.5; margin: -6px 0 10px; }
         .btn-collab { display: flex; align-items: center; justify-content: center; gap: 6px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11.5px; font-weight: 700; padding: 7px 10px; border-radius: 5px; text-decoration: none; margin-bottom: 6px; }
         .btn-collab:hover { background: #d1fae5; }
         .btn-collab svg { width: 13px; height: 13px; }
-        .btn-view { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: #0f2557; color: #fff; border: none; font-size: 11.5px; font-weight: 600; padding: 7px 12px; border-radius: 5px; text-decoration: none; }
+        .btn-view { flex: 1 1 84px; min-width: 0; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: #0f2557; color: #fff; border: none; font-size: 11.5px; font-weight: 600; padding: 7px 10px; border-radius: 5px; text-decoration: none; }
         .btn-view:hover { background: #1a3a7a; }
-        .btn-del { background: #fff; border: 1px solid #e0e0e0; color: #999; cursor: pointer; padding: 7px 10px; border-radius: 5px; }
+        .btn-del { flex-shrink: 0; background: #fff; border: 1px solid #e0e0e0; color: #999; cursor: pointer; padding: 7px 10px; border-radius: 5px; }
         .btn-del:hover { color: #ef4444; border-color: #fca5a5; background: #fee2e2; }
         .btn-view svg, .btn-del svg { width: 12px; height: 12px; }
 

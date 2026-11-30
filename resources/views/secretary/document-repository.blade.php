@@ -112,6 +112,14 @@
             .files-table .col-date { width: 11%; }
             .files-table .col-actions { width: 15%; }
         }
+        /* Smaller laptops (e.g. 1366px): Source is also left out (the filter above still has it), so the
+           Actions column stays in view instead of behind a sideways scroll. */
+        @media (max-width: 1440px) {
+            .files-table { min-width: 640px; }
+            .files-table .col-source, .files-table th:nth-child(3), .files-table td:nth-child(3) { display: none; }
+            .files-table .col-name { width: 27%; }
+            .files-table .col-actions { width: 96px; }
+        }
 
         .doc-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
         .doc-name .ficon { font-size: 15px; flex-shrink: 0; }

@@ -43,6 +43,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Download
         </a>
+        @if(!empty($item['history_url']) || $item['can_delete'])
+        <span class="lib-tools">
+        @endif
         @if(!empty($item['history_url']))
             <button type="button" class="btn-del" title="Version history" data-url="{{ $item['history_url'] }}" data-title="{{ $item['title'] }}" onclick="openHistory(this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15.5 14"/></svg>
@@ -56,6 +59,9 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
                 </button>
             </form>
+        @endif
+        @if(!empty($item['history_url']) || $item['can_delete'])
+        </span>
         @endif
     </div>
 </div>
