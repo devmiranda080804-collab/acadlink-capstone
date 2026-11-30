@@ -282,7 +282,14 @@ class CourseCoordinationController extends Controller
             return $result;
         }
 
-        $result['module_path'] = $file->store('course-topic-modules', 'public');
+        $path = $file->store('course-topic-modules', 'public');
+        if (! $path) {
+            // The disk refused the file (e.g. the folder is not writable): never keep a topic pointing at no file.
+            report(new \RuntimeException('Could not save a topic module to storage/app/public/course-topic-modules.'));
+            $result['error'] = 'The module file could not be saved. Please try again, or contact the system administrator if it keeps happening.';
+            return $result;
+        }
+        $result['module_path'] = $path;
         $result['module_file_name'] = $file->getClientOriginalName();
 
         if (strtolower($file->getClientOriginalExtension()) === 'docx') {
