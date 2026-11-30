@@ -369,6 +369,12 @@ class CourseCoordinationController extends Controller
         }
 
         $path = $file->store('course-materials', 'public');
+        if (!$path) {
+            // The disk refused the file (e.g. the folder is not writable): never keep a record without its file.
+            report(new \RuntimeException('Could not save a course material to storage/app/public/course-materials.'));
+            return back()->withErrors(['file' => 'The file could not be saved. Please try again, or contact the system administrator if it keeps happening.'])
+                ->with('active_tab', 'topics');
+        }
 
         CourseMaterial::create([
             'course_id'   => $course->id,
