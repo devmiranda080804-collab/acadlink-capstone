@@ -13,6 +13,15 @@ class TemplateReviewController extends Controller
     {
         $myProgram = auth()->user()->program;
 
+        // Opening Templates counts as seeing what the Dean sent, which clears the sidebar count.
+        $now = now();
+        $unseen = \App\Support\NavBadges::newProgramTemplates(auth()->user())->pluck('id');
+        if ($unseen->isNotEmpty()) {
+            \App\Models\TemplateDocumentView::insertOrIgnore($unseen->map(fn ($id) => [
+                'template_document_id' => $id, 'user_id' => auth()->id(), 'viewed_at' => $now,
+            ])->all());
+        }
+
         $term = \App\Support\AcademicTerm::requested(request());
         $templates = TemplateDocument::submitted()->with(['creator', 'reviewer', 'programs'])
             ->inTerm(...$term)

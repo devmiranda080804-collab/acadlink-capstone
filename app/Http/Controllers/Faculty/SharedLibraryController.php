@@ -21,6 +21,9 @@ class SharedLibraryController extends Controller
     {
         $myPrograms = auth()->user()->programCodes();
         $myProgram = implode(', ', $myPrograms);
+
+        // Opening the library clears its "new files" count in the sidebar.
+        auth()->user()->forceFill(['shared_library_seen_at' => now()])->saveQuietly();
         $term = \App\Support\AcademicTerm::requested(request());
 
         $items = collect();

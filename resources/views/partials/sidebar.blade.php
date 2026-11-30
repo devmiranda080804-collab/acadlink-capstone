@@ -11,6 +11,10 @@
         'newTemplatesCount'        => $newTemplatesCount ?? 0,
         'urgentSubmissionsCount'   => $urgentSubmissionsCount ?? 0,
         'unreadAnnouncementsCount' => $unreadAnnouncementsCount ?? 0,
+        'newSharedCount'           => $newSharedCount ?? 0,
+        'pendingApprovalsCount'    => $pendingApprovalsCount ?? 0,
+        'returnedTemplatesCount'   => $returnedTemplatesCount ?? 0,
+        'filingToCheckCount'       => $filingToCheckCount ?? 0,
     ];
     $sbSubtitle = $sbUser->role === 'faculty'
         ? trim('Faculty · ' . implode(', ', $sbUser->programCodes()), ' ·')

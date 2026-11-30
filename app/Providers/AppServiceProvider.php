@@ -102,6 +102,9 @@ class AppServiceProvider extends ServiceProvider
             $data['newTemplatesCount'] = TemplateDocument::newCountFor($user);
         }
 
+        // What waits on the other roles (and the faculty's new Shared Library files).
+        $data = array_merge($data, \App\Support\NavBadges::for($user));
+
         $request->attributes->set('nav_data', $data);
 
         return $data;

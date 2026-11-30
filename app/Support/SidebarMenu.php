@@ -17,7 +17,7 @@ class SidebarMenu
                 ['my-template', 'Templates', '/faculty/my-template', 'faculty/my-template*', 'files', 'newTemplatesCount'],
                 ['exam-generator', 'Assessment Generator', '/faculty/exam-generator', 'faculty/exam-generator*', 'clipboard', null],
                 ['course-coordination', 'Course Coordination', '/faculty/course-coordination', 'faculty/course-coordination*', 'cap', null],
-                ['shared-library', 'Shared Library', '/faculty/shared-library', 'faculty/shared-library*', 'book', null],
+                ['shared-library', 'Shared Library', '/faculty/shared-library', 'faculty/shared-library*', 'book', 'newSharedCount'],
                 ['cms', 'CMS', '/faculty/cms', 'faculty/cms*', 'pen', null],
             ],
             'Tracking' => [
@@ -35,7 +35,7 @@ class SidebarMenu
                 ['analytics', 'Analytics', '/program-head/analytics', 'program-head/analytics*', 'chart', null],
             ],
             'Program' => [
-                ['template-review', 'Templates', '/program-head/template-review', 'program-head/template-review*', 'files', null],
+                ['template-review', 'Templates', '/program-head/template-review', 'program-head/template-review*', 'files', 'newTemplatesCount'],
                 ['course-oversight', 'Course Oversight', '/program-head/course-oversight', 'program-head/course-oversight*', 'eye', null],
                 ['program-assignment', 'Program Assignment', '/program-head/program-assignment', 'program-head/program-assignment*', 'userCheck', null],
                 ['submissions', 'Submissions and Deadline', '/program-head/submissions', 'program-head/submissions*', 'deadline', null],
@@ -54,8 +54,8 @@ class SidebarMenu
                 ['dashboard', 'Dashboard', '/secretary/dashboard', 'secretary/dashboard', 'dashboard', null],
             ],
             'Documents' => [
-                ['template-distribution', 'Template Distribution', '/secretary/template-distribution', 'secretary/template-distribution*', 'send', null],
-                ['course-filing', 'Course Filing', '/secretary/course-filing', 'secretary/course-filing*', 'folderCheck', null],
+                ['template-distribution', 'Template Distribution', '/secretary/template-distribution', 'secretary/template-distribution*', 'send', 'returnedTemplatesCount'],
+                ['course-filing', 'Course Filing', '/secretary/course-filing', 'secretary/course-filing*', 'folderCheck', 'filingToCheckCount'],
                 ['document-repository', 'Document Repository', '/secretary/document-repository', 'secretary/document-repository*', 'archive', null],
                 ['system-cms', 'System CMS', '/secretary/system-cms', 'secretary/system-cms*', 'layout', null],
             ],
@@ -73,7 +73,7 @@ class SidebarMenu
                 ['analytics', 'Analytics', '/admin/analytics', 'admin/analytics*', 'chart', null],
             ],
             'Documents' => [
-                ['template-approvals', 'Templates', '/admin/template-approvals', 'admin/template-approvals*', 'files', null],
+                ['template-approvals', 'Templates', '/admin/template-approvals', 'admin/template-approvals*', 'files', 'pendingApprovalsCount'],
                 ['system-cms', 'System CMS', '/admin/system-cms', 'admin/system-cms*', 'layout', null],
             ],
             'People' => [
