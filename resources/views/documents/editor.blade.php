@@ -74,7 +74,7 @@
         <h1 class="editor-title">{{ $title }}</h1>
         <span class="editor-access">{{ $canEdit ? 'Changes save automatically' : 'View only' }}</span>
         @if($submitDraft ?? null)
-            <button type="button" class="editor-submit" onclick="openSubmitDraft()">Submit to Dean</button>
+            <button type="button" class="editor-submit" onclick="openSubmitDraft()">Send to Dean</button>
         @endif
         @if($libraryModule ?? null)
             <button type="button" class="editor-share" data-programs="{{ implode(' ', $libraryModule->libraryPrograms(auth()->user())) }}" data-url="{{ url('/faculty/cms/' . $libraryModule->id . '/library') }}" data-title="{{ $libraryModule->title }}" @if($libraryModule->libraryEntry) data-entry="{{ json_encode($libraryModule->libraryEntry->only(['title', 'type', 'description', 'course_id', 'program'])) }}" @endif onclick="openLibraryShare(this)">{{ $libraryModule->libraryEntry ? 'Update in Library' : 'Share to Library' }}</button>
@@ -83,7 +83,7 @@
     @if($returnNote ?? null)
         <div class="editor-note" id="editor-note" role="note">
             <strong>Returned by {{ $returnNote['by'] }}:</strong>
-            <span>{{ $returnNote['reason'] }} Make the changes here, then click <b>Submit to Dean</b>.</span>
+            <span>{{ $returnNote['reason'] }} Make the changes here, then click <b>Send to Dean</b>.</span>
             <button type="button" aria-label="Hide" onclick="document.getElementById('editor-note').remove()">×</button>
         </div>
     @endif
@@ -98,12 +98,12 @@
     @if($submitDraft ?? null)
         <div class="es-overlay" id="es-overlay">
             <div class="es-box" role="alertdialog" aria-modal="true" aria-labelledby="es-title" aria-describedby="es-msg">
-                <div class="es-title" id="es-title">Submit to the Dean?</div>
+                <div class="es-title" id="es-title">Send to the Dean?</div>
                 <div class="es-msg" id="es-msg">Version {{ $submitDraft['version'] }} goes to the Dean for approval. Your latest changes are saved first; you don't need to download or upload anything.</div>
                 <div class="es-error" id="es-error" role="alert"></div>
                 <div class="es-actions">
                     <button type="button" class="es-cancel" id="es-cancel" onclick="closeSubmitDraft()">Keep editing</button>
-                    <button type="button" class="es-ok" id="es-ok" onclick="submitDraft()">Submit</button>
+                    <button type="button" class="es-ok" id="es-ok" onclick="submitDraft()">Send</button>
                 </div>
             </div>
         </div>
@@ -153,7 +153,7 @@
         }
         function setBusy(text) {
             var ok = document.getElementById('es-ok');
-            ok.innerHTML = text ? '<span class="es-spin" aria-hidden="true"></span>' + text : 'Submit';
+            ok.innerHTML = text ? '<span class="es-spin" aria-hidden="true"></span>' + text : 'Send';
             ok.disabled = document.getElementById('es-cancel').disabled = !!text;
         }
 
@@ -173,10 +173,10 @@
                         if (now.stamp !== save.stamp) break;
                     }
                 }
-                setBusy('Submitting…');
+                setBusy('Sending…');
                 var res = await draftRequest('/submit', 'POST');
                 var data = await res.json().catch(function () { return {}; });
-                if (!res.ok) throw new Error(data.message || (res.status === 419 ? 'Your session timed out. Please refresh the page and try again.' : 'The template could not be submitted. Please try again.'));
+                if (!res.ok) throw new Error(data.message || (res.status === 419 ? 'Your session timed out. Please refresh the page and try again.' : 'The template could not be sent. Please try again.'));
                 window.location.href = data.redirect || @json($backUrl);
             } catch (e) {
                 submitting = false;

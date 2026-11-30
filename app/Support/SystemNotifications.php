@@ -139,8 +139,8 @@ class SystemNotifications
 
     protected static function templateToReview(TemplateDocument $t): void
     {
-        Notify::send(Notify::admins(), 'Template to review: ' . $t->title,
-            (User::find($t->created_by)?->name ?? 'The Secretary') . ' submitted v' . $t->version . ' for your approval.',
+        Notify::send(Notify::admins(), 'Template to approve: ' . $t->title,
+            (User::find($t->created_by)?->name ?? 'The Secretary') . ' sent v' . $t->version . ' for your approval.',
             '/admin/template-approvals/' . $t->id . '/review', 'template', "tpl-pending:{$t->id}");
     }
 

@@ -8,7 +8,7 @@
         @if($template->isDraft())
             <span class="dist-status no">Draft</span>
         @elseif($template->isPending())
-            <span class="dist-status no">Waiting for Dean</span>
+            <span class="dist-status no">Waiting for Approval</span>
         @elseif($template->isReturned())
             <span class="dist-status returned">Returned</span>
         @else
@@ -25,7 +25,7 @@
     @if($template->isReturned())
         <div class="return-reason">
             <strong>Returned by {{ $template->reviewer->name ?? 'the Dean' }}:</strong> {{ $template->return_reason }}
-            @if($template->isEditableFile())<div style="margin-top:4px;font-size:11px;">Click <strong>{{ $template->open_draft_id ? 'Continue Editing' : 'Edit & Resubmit' }}</strong> to fix it in the document, where the Dean's comments are, then submit it from the editor. No need to upload a new file.</div>@endif
+            @if($template->isEditableFile())<div style="margin-top:4px;font-size:11px;">Click <strong>{{ $template->open_draft_id ? 'Continue Editing' : 'Edit and Send Again' }}</strong> to fix it in the document, where the Dean's comments are, then send it from the editor. No need to upload a new file.</div>@endif
         </div>
     @endif
 
@@ -45,9 +45,9 @@
                 <a class="btn-distribute" style="text-decoration:none;" href="{{ url('/secretary/template-distribution/' . $template->id . '/editor') }}">Continue Editing</a>
             </div>
             <div class="action-row">
-                <form method="POST" action="{{ url('/secretary/template-distribution/' . $template->id . '/submit') }}" style="flex:1;margin:0;" data-confirm="Close the editor first so your latest changes are saved. Submit version {{ $template->version }} to the Dean?" data-confirm-title="Submit to Dean?" data-confirm-button="Submit">
+                <form method="POST" action="{{ url('/secretary/template-distribution/' . $template->id . '/submit') }}" style="flex:1;margin:0;" data-confirm="Close the editor first so your latest changes are saved. Send version {{ $template->version }} to the Dean?" data-confirm-title="Send to Dean?" data-confirm-button="Send">
                     @csrf
-                    <button type="submit" class="btn-distribute" style="width:100%;">Submit to Dean</button>
+                    <button type="submit" class="btn-distribute" style="width:100%;">Send to Dean</button>
                 </form>
             </div>
         @elseif($template->isReturned() && $template->open_draft_id)
@@ -56,9 +56,9 @@
                 <a class="btn-distribute" style="text-decoration:none;" href="{{ url('/secretary/template-distribution/' . $template->open_draft_id . '/editor') }}">Continue Editing</a>
             </div>
             <div class="action-row">
-                <form method="POST" action="{{ url('/secretary/template-distribution/' . $template->open_draft_id . '/submit') }}" style="flex:1;margin:0;" data-confirm="Close the editor first so your latest changes are saved. Submit the corrected template to the Dean?" data-confirm-title="Submit to Dean?" data-confirm-button="Submit">
+                <form method="POST" action="{{ url('/secretary/template-distribution/' . $template->open_draft_id . '/submit') }}" style="flex:1;margin:0;" data-confirm="Close the editor first so your latest changes are saved. Send the fixed template to the Dean?" data-confirm-title="Send to Dean?" data-confirm-button="Send">
                     @csrf
-                    <button type="submit" class="btn-distribute" style="width:100%;">Submit to Dean</button>
+                    <button type="submit" class="btn-distribute" style="width:100%;">Send to Dean</button>
                 </form>
             </div>
         @elseif(!$template->isPending())
@@ -66,13 +66,13 @@
                 <div class="action-row">
                     <form method="POST" action="{{ url('/secretary/template-distribution/' . $template->id . '/edit') }}" style="flex:1;margin:0;">
                         @csrf
-                        <button type="submit" class="btn-distribute" style="width:100%;">{{ $template->isReturned() ? 'Edit & Resubmit' : 'Edit in System' }}</button>
+                        <button type="submit" class="btn-distribute" style="width:100%;">{{ $template->isReturned() ? 'Edit and Send Again' : 'Edit in System' }}</button>
                     </form>
                 </div>
             @else
                 <div class="action-row">
                     <button type="button" class="btn-distribute" onclick="openNewVersionModal({{ $template->id }}, @js($template->title))">
-                        {{ $template->isReturned() ? 'Upload Corrected Version' : 'Upload New Version' }}
+                        {{ $template->isReturned() ? 'Upload Fixed File' : 'Upload New Version' }}
                     </button>
                 </div>
             @endif
@@ -86,7 +86,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </a>
             @unless($template->isApproved())
-                <button type="button" class="btn-withdraw" title="Withdraw" onclick="openWithdrawModal({{ $template->id }}, @js($template->title))">
+                <button type="button" class="btn-withdraw" title="Remove" onclick="openWithdrawModal({{ $template->id }}, @js($template->title))">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
                 </button>
             @endunless

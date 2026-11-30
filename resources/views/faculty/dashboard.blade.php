@@ -113,7 +113,7 @@
                     <div class="db-panel db-rise">
                         <div class="db-panel-head">
                             <span class="db-panel-icon">{!! \App\Support\SidebarMenu::icon('files', 'db-icon') !!}</span>
-                            <span class="db-panel-title">Recently Received Templates</span>
+                            <span class="db-panel-title">Latest Templates</span>
                             @if($revisionTemplates->count() > 0)<span class="db-count">{{ $revisionTemplates->count() }}</span>@endif
                             <a class="db-more" href="{{ url('/faculty/my-template') }}">Templates {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
@@ -124,7 +124,7 @@
                                     <div class="db-row-title">{{ $template->title }}</div>
                                     <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }}</div>
                                 </div>
-                                <span class="db-pill new">New</span>
+                                @unless($template->views()->where('user_id', auth()->id())->exists())<span class="db-pill new">New</span>@endunless
                             </a>
                         @empty
                             <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('inbox', 'db-icon') !!}</span>The Dean hasn't sent any templates to your program yet.</div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Template Distribution – CBMA System</title>
+    <title>Templates – CBMA System</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; background-color: #f0f0f0; display: flex; height: 100vh; overflow: hidden; }
@@ -165,8 +165,8 @@
 
             <div class="page-header">
                 <div>
-                    <div class="page-title">Template Distribution</div>
-                    <div class="page-sub">Upload new templates and submit them to the Dean for approval. The Dean approves them and sends them to programs, or returns them to you with a reason.</div>
+                    <div class="page-title">Templates</div>
+                    <div class="page-sub">Upload templates and send them to the Dean for approval. The Dean approves them and sends them to the programs, or returns them to you with a reason.</div>
                 </div>
                 <button class="btn-create" type="button" onclick="openCreateModal()">+ New Template</button>
             </div>
@@ -186,7 +186,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-                    <div class="stat-info"><div class="stat-value">{{ $waitingCount }}</div><div class="stat-label">Waiting for Dean</div></div>
+                    <div class="stat-info"><div class="stat-value">{{ $waitingCount }}</div><div class="stat-label">Waiting for Approval</div></div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
@@ -194,7 +194,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg></div>
-                    <div class="stat-info"><div class="stat-value">{{ $returnedCount }}</div><div class="stat-label">Returned to You</div></div>
+                    <div class="stat-info"><div class="stat-value">{{ $returnedCount }}</div><div class="stat-label">Returned</div></div>
                 </div>
             </div>
 
@@ -224,7 +224,7 @@
                 <div class="attention-banner">
                     <div class="attention-banner-title">
                         <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        Needs Attention — Returned by the Dean ({{ $waitingTemplates->count() }})
+                        Returned by the Dean ({{ $waitingTemplates->count() }})
                     </div>
                     <div class="template-grid">
                         @foreach($waitingTemplates as $template)
@@ -242,7 +242,7 @@
                         <span class="folder-section-count">{{ $templates->count() }} file{{ $templates->count() == 1 ? '' : 's' }}</span>
                     </div>
                     @if($typeFolders->isEmpty())
-                        <div class="empty-state">No templates yet. Click "+ New Template" to submit one to the Dean.</div>
+                        <div class="empty-state">No templates yet. Click "+ New Template" to send one to the Dean.</div>
                     @else
                         <div class="folder-grid">
                             @foreach($typeFolders as $folder)
@@ -309,7 +309,7 @@
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeCreateModal()">Cancel</button>
-                    <button type="submit" class="btn-save">Submit to Dean</button>
+                    <button type="submit" class="btn-save">Send to Dean</button>
                 </div>
             </form>
         </div>
@@ -332,7 +332,7 @@
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeNewVersionModal()">Cancel</button>
-                    <button type="submit" class="btn-save">Submit to Dean</button>
+                    <button type="submit" class="btn-save">Send to Dean</button>
                 </div>
             </form>
         </div>
@@ -341,14 +341,14 @@
     {{-- Withdraw a pending or returned submission --}}
     <div class="modal-overlay" id="withdraw-overlay">
         <div class="modal" style="width:400px;">
-            <div class="modal-title">Withdraw Template</div>
-            <div style="font-size:13px;color:#555;">Withdraw <strong id="withdraw-target-title"></strong>? It will be removed and the Dean will no longer see it.</div>
+            <div class="modal-title">Remove Template</div>
+            <div style="font-size:13px;color:#555;">Remove <strong id="withdraw-target-title"></strong>? The Dean will no longer see it.</div>
             <form id="withdraw-form" method="POST">
                 @csrf
                 @method('DELETE')
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeWithdrawModal()">Cancel</button>
-                    <button type="submit" class="btn-danger">Withdraw</button>
+                    <button type="submit" class="btn-danger">Remove</button>
                 </div>
             </form>
         </div>

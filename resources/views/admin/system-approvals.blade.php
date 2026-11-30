@@ -216,7 +216,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-                    <div class="stat-info"><div class="stat-value">{{ $waitingCount }}</div><div class="stat-label">For Your Approval</div></div>
+                    <div class="stat-info"><div class="stat-value">{{ $waitingCount }}</div><div class="stat-label">Waiting for Approval</div></div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
@@ -224,7 +224,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon" style="background:#fee2e2;color:#b91c1c;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg></div>
-                    <div class="stat-info"><div class="stat-value">{{ $returnedCount }}</div><div class="stat-label">Returned to Secretary</div></div>
+                    <div class="stat-info"><div class="stat-value">{{ $returnedCount }}</div><div class="stat-label">Returned</div></div>
                 </div>
             </div>
 
@@ -253,7 +253,7 @@
                 <div class="attention-banner">
                     <div class="attention-banner-title">
                         <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        Needs Attention — Waiting for Your Approval ({{ $waitingTemplates->count() }})
+                        Waiting for Your Approval ({{ $waitingTemplates->count() }})
                     </div>
                     <div class="template-grid">
                         @foreach($waitingTemplates as $template)
@@ -465,7 +465,7 @@
                     return '<div class="history-row">' +
                         '<div>' +
                             '<div class="history-row-label"><strong>v' + v.version + '</strong>' + (v.is_current ? '<span class="history-current-tag">Current</span>' : '') + '</div>' +
-                            '<div class="history-row-meta">' + v.created_by + ' • ' + v.created_at + ' • ' + ({ pending: 'Waiting for approval', approved: 'Approved', returned: 'Returned' }[v.status] || v.status) + '</div>' +
+                            '<div class="history-row-meta">' + v.created_by + ' • ' + v.created_at + ' • ' + ({ pending: 'Waiting for Approval', approved: 'Approved', returned: 'Returned' }[v.status] || v.status) + '</div>' +
                         '</div>' +
                         '<div style="display:flex;gap:6px;">' +
                             '<a class="btn-view" style="flex:none;" href="' + v.view_url + '">View</a>' +

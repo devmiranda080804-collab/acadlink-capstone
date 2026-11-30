@@ -112,9 +112,9 @@
             <div class="panel-section">
                 <div class="panel-heading">Details</div>
                 <div class="detail-row"><span>Status</span><span>
-                    @if($template->isPending())<span class="status-badge status-waiting">For Your Approval</span>
+                    @if($template->isPending())<span class="status-badge status-waiting">Waiting for Approval</span>
                     @elseif($template->isReturned())<span class="status-badge status-returned">Returned</span>
-                    @else<span class="status-badge status-approved">{{ $sentPrograms ? 'Approved & Sent' : 'Approved, not sent' }}</span>@endif
+                    @else<span class="status-badge status-approved">{{ $sentPrograms ? 'Sent to Programs' : 'Approved – Not Sent Yet' }}</span>@endif
                 </span></div>
                 <div class="detail-row"><span>Type</span><span>{{ \App\Models\TemplateDocument::typeLabel($template->type) }}</span></div>
                 <div class="detail-row"><span>Version</span><span>v{{ $template->version }}</span></div>

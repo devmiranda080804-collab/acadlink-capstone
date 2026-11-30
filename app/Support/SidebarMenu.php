@@ -54,7 +54,7 @@ class SidebarMenu
                 ['dashboard', 'Dashboard', '/secretary/dashboard', 'secretary/dashboard', 'dashboard', null],
             ],
             'Documents' => [
-                ['template-distribution', 'Template Distribution', '/secretary/template-distribution', 'secretary/template-distribution*', 'send', 'returnedTemplatesCount'],
+                ['template-distribution', 'Templates', '/secretary/template-distribution', 'secretary/template-distribution*', 'send', 'returnedTemplatesCount'],
                 ['course-filing', 'Course Filing', '/secretary/course-filing', 'secretary/course-filing*', 'folderCheck', 'filingToCheckCount'],
                 ['document-repository', 'Document Repository', '/secretary/document-repository', 'secretary/document-repository*', 'archive', null],
                 ['system-cms', 'System CMS', '/secretary/system-cms', 'secretary/system-cms*', 'layout', null],

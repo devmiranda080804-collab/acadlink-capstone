@@ -25,7 +25,7 @@ class RolesPermissionsController extends Controller
         'secretary' => [
             'dashboard'              => 'Dashboard',
             'document-repository'    => 'Document Repository',
-            'template-distribution'  => 'Template Distribution',
+            'template-distribution'  => 'Templates',
             'course-filing'          => 'Course Filing',
             'account-management'     => 'Account Management',
             'announcements'          => 'Announcements',

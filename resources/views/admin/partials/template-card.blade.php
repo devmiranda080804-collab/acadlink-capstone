@@ -8,13 +8,13 @@
     <div class="tmpl-card-top">
         <span class="tmpl-card-icon">{{ \App\Models\TemplateDocument::typeIcon($template->type) }}</span>
         @if($template->isPending())
-            <span class="status-badge status-waiting">For Your Approval</span>
+            <span class="status-badge status-waiting">Waiting for Approval</span>
         @elseif($template->isReturned())
             <span class="status-badge status-returned">Returned</span>
         @elseif($sentPrograms)
-            <span class="status-badge status-forwarded">Approved &amp; Sent</span>
+            <span class="status-badge status-forwarded">Sent to Programs</span>
         @else
-            <span class="status-badge status-approved-only">Approved, not sent</span>
+            <span class="status-badge status-approved-only">Approved – Not Sent Yet</span>
         @endif
     </div>
     <div class="tmpl-card-title">{{ $template->title }}</div>
@@ -25,7 +25,7 @@
     <div class="tmpl-card-meta">Uploaded by {{ $template->creator->name ?? 'Unknown' }}<br>{{ \App\Support\DisplayTime::format($template->created_at) }} <span class="term-tag">{{ $template->term_label }}</span></div>
 
     @if($template->isReturned() && $template->return_reason)
-        <div class="return-reason"><strong>Returned:</strong> {{ $template->return_reason }}</div>
+        <div class="return-reason"><strong>Reason:</strong> {{ $template->return_reason }}</div>
     @endif
 
     @if($sentPrograms)

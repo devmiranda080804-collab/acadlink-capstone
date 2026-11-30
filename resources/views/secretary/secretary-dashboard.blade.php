@@ -90,7 +90,7 @@
             @include('partials.dashboard.styles')
             <div class="db">
                 @include('partials.dashboard.hero', [
-                    'subtitle' => 'Template submissions, the Dean’s decisions and faculty accounts at a glance.',
+                    'subtitle' => 'Your templates, the Dean’s answers and faculty accounts in one place.',
                     'actions' => [
                         ['New template', '/secretary/template-distribution', 'plus', 'template-distribution', true],
                         ['Course Filing', '/secretary/course-filing', 'folderCheck', 'course-filing'],
@@ -98,10 +98,10 @@
                     ],
                 ])
                 @include('partials.dashboard.kpis', ['kpis' => [
-                    ['Waiting for Dean Approval', $awaitingApproval, 'clock', 'amber', '/secretary/template-distribution', 'template-distribution', 'Submitted templates'],
-                    ['Approved by the Dean', $approvedCount, 'checkCircle', 'green', '/secretary/template-distribution', 'template-distribution', 'Ready for faculty'],
+                    ['Waiting for Approval', $awaitingApproval, 'clock', 'amber', '/secretary/template-distribution', 'template-distribution', 'Sent to the Dean'],
+                    ['Approved', $approvedCount, 'checkCircle', 'green', '/secretary/template-distribution', 'template-distribution', 'Approved by the Dean'],
                     ['Faculty Members', $facultyCount, 'users', 'blue', '/secretary/account-management', 'account-management', 'All programs'],
-                    ['Returned to You', $returnedCount, 'undo', 'red', '/secretary/template-distribution', 'template-distribution', 'Needs your fix'],
+                    ['Returned', $returnedCount, 'undo', 'red', '/secretary/template-distribution', 'template-distribution', 'Needs your changes'],
                 ]])
                 @include('partials.dashboard.notice', ['unread' => $unreadAnnouncements, 'url' => '/secretary/announcements'])
 
@@ -109,7 +109,7 @@
                     <div class="db-panel db-rise">
                         <div class="db-panel-head">
                             <span class="db-panel-icon">{!! \App\Support\SidebarMenu::icon('inbox', 'db-icon') !!}</span>
-                            <span class="db-panel-title">Needs Your Attention</span>
+                            <span class="db-panel-title">Templates Sent to the Dean</span>
                             @if($pendingDistribution->count() > 0)<span class="db-count">{{ $pendingDistribution->count() }}</span>@endif
                             <a class="db-more" href="{{ url('/secretary/template-distribution') }}">View all {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
@@ -120,10 +120,10 @@
                                     <div class="db-row-title">{{ $template->title }}</div>
                                     <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }}@if($template->isReturned()) · {{ $template->return_reason }}@endif</div>
                                 </div>
-                                <span class="db-pill {{ $template->isReturned() ? 'back' : 'wait' }}">{{ $template->isReturned() ? 'Returned' : 'Waiting for Dean' }}</span>
+                                <span class="db-pill {{ $template->isReturned() ? 'back' : 'wait' }}">{{ $template->isReturned() ? 'Returned' : 'Waiting for Approval' }}</span>
                             </a>
                         @empty
-                            <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('checkCircle', 'db-icon') !!}</span>No templates waiting for the Dean or returned to you.</div>
+                            <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('checkCircle', 'db-icon') !!}</span>No templates waiting for approval or returned to you.</div>
                         @endforelse
                     </div>
 

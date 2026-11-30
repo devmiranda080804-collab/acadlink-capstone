@@ -145,7 +145,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-                    <div class="stat-info"><div class="stat-value">{{ $recentCount }}</div><div class="stat-label">Received in the Last 30 Days</div></div>
+                    <div class="stat-info"><div class="stat-value">{{ $recentCount }}</div><div class="stat-label">New (Last 30 Days)</div></div>
                 </div>
             </div>
 
@@ -182,7 +182,7 @@
                             @foreach($typeFolders as $folder)
                                 <button type="button" class="folder-card" onclick="openFolder('{{ $folder['key'] }}', @js($folder['label']))">
                                     @if($folder['pending'] > 0)
-                                        <span class="folder-card-pending-badge" title="{{ $folder['pending'] }} received in the last 30 days">{{ $folder['pending'] }}</span>
+                                        <span class="folder-card-pending-badge" title="{{ $folder['pending'] }} new in the last 30 days">{{ $folder['pending'] }}</span>
                                     @endif
                                     <span class="folder-card-icon">{{ $folder['icon'] }}</span>
                                     <div>

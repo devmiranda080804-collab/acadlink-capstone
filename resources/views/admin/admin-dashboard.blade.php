@@ -106,7 +106,7 @@
                     ['Program Heads', $programHeadCount, 'userCheck', 'blue', '/admin/account-management', 'account-management', 'Active accounts'],
                     ['Secretaries', $secretaryCount, 'users', 'violet', '/admin/account-management', 'account-management', 'Active accounts'],
                     ['Faculty Members', $facultyCount, 'cap', 'green', '/admin/account-management', 'account-management', 'Active accounts'],
-                    ['Templates for Approval', $awaitingApproval, 'inbox', 'amber', '/admin/template-approvals', 'template-approvals', 'Waiting for you'],
+                    ['Templates to Approve', $awaitingApproval, 'inbox', 'amber', '/admin/template-approvals', 'template-approvals', 'Sent by the Secretary'],
                 ]])
                 @include('partials.dashboard.notice', ['unread' => $unreadAnnouncements, 'url' => '/admin/announcements'])
 
@@ -114,7 +114,7 @@
                     <div class="db-panel db-rise">
                         <div class="db-panel-head">
                             <span class="db-panel-icon">{!! \App\Support\SidebarMenu::icon('inbox', 'db-icon') !!}</span>
-                            <span class="db-panel-title">Templates Awaiting Your Approval</span>
+                            <span class="db-panel-title">Templates to Approve</span>
                             @if($pendingTemplates->count() > 0)<span class="db-count">{{ $pendingTemplates->count() }}</span>@endif
                             <a class="db-more" href="{{ url('/admin/template-approvals') }}">View all {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
@@ -123,12 +123,12 @@
                                 @include('partials.dashboard.file', ['type' => $template->file_type])
                                 <div class="db-row-main">
                                     <div class="db-row-title">{{ $template->title }}</div>
-                                    <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }} · Submitted by {{ $template->creator->name }}</div>
+                                    <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }} · Sent by {{ $template->creator->name }}</div>
                                 </div>
-                                <span class="db-pill wait">For Approval</span>
+                                <span class="db-pill wait">Waiting for Approval</span>
                             </a>
                         @empty
-                            <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('checkCircle', 'db-icon') !!}</span>No templates waiting for your approval. 🎉</div>
+                            <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('checkCircle', 'db-icon') !!}</span>No templates to approve right now. 🎉</div>
                         @endforelse
                     </div>
 

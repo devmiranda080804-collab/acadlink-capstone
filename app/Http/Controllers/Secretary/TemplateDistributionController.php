@@ -60,7 +60,7 @@ class TemplateDistributionController extends Controller
 
         AuditLog::record('Template Submitted', "{$document->title} submitted to the Dean for approval by " . auth()->user()->name);
 
-        return back()->with('success', 'Template submitted to the Dean for approval.');
+        return back()->with('success', 'Template sent to the Dean for approval.');
     }
 
     // A new version of an approved or returned template. The current approved version
@@ -71,7 +71,7 @@ class TemplateDistributionController extends Controller
             ->whereIn('status', [TemplateDocument::STATUS_PENDING, TemplateDocument::STATUS_DRAFT])
             ->whereNull('superseded_at')
             ->exists();
-        abort_if($hasPendingVersion, 422, 'This template already has a draft or a version waiting for the Dean. Finish that one before uploading another.');
+        abort_if($hasPendingVersion, 422, 'This template already has a draft or a version waiting for approval. Finish that one before uploading another.');
 
         $request->validate([
             'title' => 'nullable|string|max:255',
@@ -100,7 +100,7 @@ class TemplateDistributionController extends Controller
 
         AuditLog::record('Template Submitted', "{$newVersion->title} (v{$newVersion->version}) submitted to the Dean for approval by " . auth()->user()->name);
 
-        return back()->with('success', "Version {$newVersion->version} submitted to the Dean for approval.");
+        return back()->with('success', "Version {$newVersion->version} sent to the Dean for approval.");
     }
 
     // Starts a new draft version from an approved or returned template, or reopens the draft
@@ -206,7 +206,7 @@ class TemplateDistributionController extends Controller
 
         AuditLog::record('Template Submitted', "{$template->title} (v{$template->version}) edited in the system and submitted to the Dean by " . auth()->user()->name);
 
-        $message = "Version {$template->version} submitted to the Dean for approval.";
+        $message = "Version {$template->version} sent to the Dean for approval.";
         // From the editor page: it goes back to the templates list itself.
         if ($request->expectsJson()) {
             session()->flash('success', $message);
@@ -228,7 +228,7 @@ class TemplateDistributionController extends Controller
 
         AuditLog::record('Template Withdrawn', "{$title} withdrawn by " . auth()->user()->name);
 
-        return back()->with('success', 'Template withdrawn.');
+        return back()->with('success', 'Template removed.');
     }
 
     protected function contentCheckError(UploadedFile $file, string $type): ?string

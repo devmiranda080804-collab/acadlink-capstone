@@ -99,9 +99,9 @@
                 ])
                 @include('partials.dashboard.kpis', ['kpis' => [
                     ['My Faculty', $facultyCount, 'users', 'blue', '/program-head/account-management', 'account-management', 'Active accounts'],
-                    ['New Templates (30 days)', $awaitingDistribution, 'sparkles', 'amber', '/program-head/template-review', 'template-review', 'Sent this month'],
+                    ['New Templates', $awaitingDistribution, 'sparkles', 'amber', '/program-head/template-review', 'template-review', 'Last 30 days'],
                     ['Courses', $courseCount, 'cap', 'green', '/program-head/course-oversight', 'course-oversight', 'In your program'],
-                    ['Templates for My Program', $distributedCount, 'layers', 'violet', '/program-head/template-review', 'template-review', 'Sent by the Dean'],
+                    ['All Templates', $distributedCount, 'layers', 'violet', '/program-head/template-review', 'template-review', 'Sent to your program'],
                 ]])
                 @include('partials.dashboard.notice', ['unread' => $unreadAnnouncements, 'url' => '/program-head/announcements'])
 
@@ -109,7 +109,7 @@
                     <div class="db-panel db-rise">
                         <div class="db-panel-head">
                             <span class="db-panel-icon">{!! \App\Support\SidebarMenu::icon('files', 'db-icon') !!}</span>
-                            <span class="db-panel-title">Recently Sent Templates</span>
+                            <span class="db-panel-title">Latest Templates</span>
                             @if($reviewTemplates->count() > 0)<span class="db-count">{{ $reviewTemplates->count() }}</span>@endif
                             <a class="db-more" href="{{ url('/program-head/template-review') }}">View all {!! \App\Support\SidebarMenu::icon('arrow', 'db-icon') !!}</a>
                         </div>
@@ -120,7 +120,7 @@
                                     <div class="db-row-title">{{ $template->title }}</div>
                                     <div class="db-row-meta">{{ \App\Models\TemplateDocument::typeLabel($template->type) }} · Sent by the Dean</div>
                                 </div>
-                                <span class="db-pill ok">Received</span>
+                                @unless($template->views()->where('user_id', auth()->id())->exists())<span class="db-pill new">New</span>@endunless
                             </a>
                         @empty
                             <div class="db-empty"><span class="db-empty-icon">{!! \App\Support\SidebarMenu::icon('inbox', 'db-icon') !!}</span>No templates have been sent to your program yet.</div>
