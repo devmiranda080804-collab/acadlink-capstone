@@ -654,6 +654,7 @@ class ExamGeneratorController extends Controller
             ],
             'previewAs'   => 'docx',
             'rawUrl'      => url("/faculty/exam-generator/{$exam->id}/preview/file?kind={$kind}"),
+            'pdfUrl'      => \App\Services\OnlyOffice::isConfigured() ? url("/faculty/exam-generator/{$exam->id}/preview/file?kind={$kind}&format=pdf") : null,
             'downloadUrl' => $finalized ? url("/faculty/exam-generator/{$exam->id}/{$kind}") : null,
             'notice'      => $finalized ? null : 'Draft — finalize the exam to download it',
         ]);

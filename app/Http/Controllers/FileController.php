@@ -37,7 +37,40 @@ class FileController extends Controller
             'file'        => $file,
             'previewAs'   => $previewAs,
             'rawUrl'      => url("/files/{$source}/{$id}/raw"),
+            // Word files are shown as the PDF the document editor makes, so pages look as in Word.
+            'pdfUrl'      => $previewAs === 'docx' && \App\Services\OnlyOffice::isConfigured() ? url("/files/{$source}/{$id}/pdf") : null,
             'downloadUrl' => url("/files/{$source}/{$id}/download"),
+        ]);
+    }
+
+    // A Word file as a PDF, laid out by the document editor service (letterhead images,
+    // text boxes, headers and footers in their real places). The PDF is kept until the file
+    // changes, so a file is converted once. 503 when it can't be made: the viewer then draws
+    // the Word file itself.
+    public function pdf(string $source, int $id)
+    {
+        $file = $this->resolve($source, $id);
+        abort_unless(strtolower($file['type']) === 'docx', 404);
+
+        $disk = Storage::disk('public');
+        $cache = 'file-previews/' . $source . '-' . $id . '-' . sha1($file['path'] . '|' . $file['size'] . '|' . $disk->lastModified($file['path'])) . '.pdf';
+        $local = Storage::disk('local');
+
+        if (!$local->exists($cache)) {
+            $pdf = app(\App\Services\PrintPreview::class)->pdf($disk->path($file['path']));
+            abort_if($pdf === null, 503, 'The PDF preview is not available right now.');
+            // Older previews of the same file are no longer needed.
+            foreach ($local->files('file-previews') as $old) {
+                if (str_starts_with(basename($old), $source . '-' . $id . '-')) {
+                    $local->delete($old);
+                }
+            }
+            $local->put($cache, $pdf);
+        }
+
+        return response($local->get($cache), 200, [
+            'Content-Type'  => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 

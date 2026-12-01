@@ -94,6 +94,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->prefix('files')->whereIn('source', ['template', 'material', 'topic', 'shared', 'repository', 'submission', 'module', 'system', 'version'])->group(function () {
     Route::get('/{source}/{id}', [FileController::class, 'show'])->whereNumber('id');
     Route::get('/{source}/{id}/raw', [FileController::class, 'raw'])->whereNumber('id');
+    Route::get('/{source}/{id}/pdf', [FileController::class, 'pdf'])->whereNumber('id');
     Route::get('/{source}/{id}/download', [FileController::class, 'download'])->whereNumber('id');
 });
 

@@ -130,6 +130,14 @@
                 @elseif($previewAs === 'image')
                     <img class="viewer-image" src="{{ $rawUrl }}" alt="{{ $file['title'] }}">
                 @elseif($previewAs === 'docx')
+                    @if($pdfUrl ?? null)
+                        <div class="viewer-empty" id="docx-loading">
+                            <div class="viewer-empty-icon">📝</div>
+                            <div class="viewer-empty-title">Preparing the preview…</div>
+                            <div class="viewer-empty-text">This takes a few seconds the first time a file is opened.</div>
+                        </div>
+                        <iframe class="viewer-frame" id="docx-pdf" title="{{ $file['title'] }}" style="display:none;"></iframe>
+                    @endif
                     <div class="viewer-docx" id="docx-container"></div>
                     <div class="viewer-empty" id="docx-fallback" style="display:none;">
                         <div class="viewer-empty-icon">📝</div>
@@ -159,6 +167,25 @@
         <script>
             (async function () {
                 var container = document.getElementById('docx-container');
+                // First choice: the PDF made by the document editor, which looks exactly like the
+                // Word file. If it can't be made, the Word file is drawn in the browser instead.
+                var pdfUrl = @json($pdfUrl ?? null);
+                if (pdfUrl) {
+                    var loading = document.getElementById('docx-loading');
+                    try {
+                        var pdfRes = await fetch(pdfUrl, { credentials: 'same-origin' });
+                        var isPdf = pdfRes.ok && (pdfRes.headers.get('Content-Type') || '').indexOf('pdf') !== -1;
+                        if (isPdf) {
+                            var frame = document.getElementById('docx-pdf');
+                            frame.src = URL.createObjectURL(await pdfRes.blob());
+                            frame.style.display = '';
+                            loading.style.display = 'none';
+                            container.style.display = 'none';
+                            return;
+                        }
+                    } catch (e) { /* fall back to drawing the Word file */ }
+                    loading.style.display = 'none';
+                }
                 try {
                     var res = await fetch(@json($rawUrl), { credentials: 'same-origin' });
                     if (!res.ok) throw new Error('HTTP ' + res.status);
