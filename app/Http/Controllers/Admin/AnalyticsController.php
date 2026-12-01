@@ -31,6 +31,8 @@ class AnalyticsController extends Controller
             'coverage'     => $analytics->assessmentCoverageReport($program, null, $schoolYear, $semester),
             'trends'       => $analytics->monthlyTrends($program, null, $schoolYear, $semester),
             'filing'       => $analytics->courseFilingStatus($program, null, $schoolYear, $semester),
+            'counts'       => $analytics->termCounts($program, null, $schoolYear, $semester),
+            'coordination' => $analytics->courseCoordinationStatusReport($program, $schoolYear, $semester),
             'activity'     => $analytics->facultyActivitySummary($program, null, $schoolYear, $semester, $compliance['missing_by_faculty']),
         ]);
     }

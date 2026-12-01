@@ -143,7 +143,14 @@ class AnalyticsService
         $targetByLevel = array_fill_keys(BloomLevels::LEVELS, 0);
         $perCourse = [];
 
+        $questionTypes = [];
         foreach ($exams as $exam) {
+            foreach ($exam->sections as $section) {
+                foreach ($section->questions->whereNull('parent_id') as $q) {
+                    $label = \App\Support\BloomLevels::TYPES[$q->type]['label'] ?? ucfirst(str_replace(['-', '_'], ' ', (string) $q->type));
+                    $questionTypes[$label] = ($questionTypes[$label] ?? 0) + 1;
+                }
+            }
             $actual = $exam->tosBreakdown();
             foreach ($actual['topics'] as $topicData) {
                 foreach ($topicData['bloom_breakdown'] as $level => $data) {
@@ -173,6 +180,7 @@ class AnalyticsService
             ]])->all(),
             'per_course'     => $perCourse,
             'exams_analyzed' => $exams->count(),
+            'question_types' => collect($questionTypes)->sortDesc()->all(),
         ];
     }
 
@@ -358,6 +366,24 @@ class AnalyticsService
             'status'        => $status,
             'courses'       => count($courseDone),
             'courses_filed' => count(array_filter($courseDone)),
+        ];
+    }
+
+    // Counts for the summary tiles: faculty, courses offered this term and shared courses
+    // (taught by two or more faculty). For a faculty member: their own courses.
+    public function termCounts(string|array|null $program, ?int $facultyId, string $schoolYear, string $semester): array
+    {
+        $assignments = ProgramAssignment::where('school_year', $schoolYear)->where('semester', $semester)
+            ->when($program, fn ($q) => $q->whereHas('course', fn ($c) => $c->whereIn('program', (array) $program)))
+            ->get(['course_id', 'faculty_id']);
+        $perCourse = $assignments->groupBy('course_id')->map->count();
+        $mine = $facultyId ? $assignments->where('faculty_id', $facultyId)->pluck('course_id')->unique() : null;
+
+        return [
+            'faculty'          => $facultyId ? 1 : User::where('role', 'faculty')->whereNull('archived_at')->when($program, fn ($q) => $q->inProgram($program))->count(),
+            'faculty_teaching' => $facultyId ? 1 : $assignments->pluck('faculty_id')->unique()->count(),
+            'courses'          => $mine ? $mine->count() : $perCourse->count(),
+            'shared_courses'   => $mine ? $perCourse->only($mine->all())->filter(fn ($n) => $n > 1)->count() : $perCourse->filter(fn ($n) => $n > 1)->count(),
         ];
     }
 }
