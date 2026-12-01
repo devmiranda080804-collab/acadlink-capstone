@@ -13,7 +13,6 @@ use App\Services\ModuleKeyPointsService;
 use App\Support\AcademicTerm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use PhpOffice\PhpWord\IOFactory;
 
 class CourseCoordinationController extends Controller
 {
@@ -305,27 +304,8 @@ class CourseCoordinationController extends Controller
     protected function extractDocxText(string $path): ?string
     {
         try {
-            $phpWord = IOFactory::load($path);
-            $text = '';
-
-            foreach ($phpWord->getSections() as $section) {
-                foreach ($section->getElements() as $element) {
-                    if (method_exists($element, 'getText')) {
-                        $t = $element->getText();
-                        $text .= (is_string($t) ? $t : '') . "\n";
-                    } elseif (method_exists($element, 'getElements')) {
-                        foreach ($element->getElements() as $child) {
-                            if (method_exists($child, 'getText')) {
-                                $childText = $child->getText();
-                                $text .= is_string($childText) ? $childText : '';
-                            }
-                        }
-                        $text .= "\n";
-                    }
-                }
-            }
-
-            return trim($text);
+            // Tables included, so a module's tables also reach the AI as text.
+            return \App\Support\DocxText::extract($path);
         } catch (\Throwable $e) {
             report($e);
             return null;

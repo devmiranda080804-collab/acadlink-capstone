@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Anthropic\Client;
 use App\Models\TemplateType;
-use PhpOffice\PhpWord\IOFactory;
 
 // Checks whether an uploaded academic document's actual content plausibly
 // matches the kind of document it's expected to be (e.g. a "TOS" submission
@@ -132,26 +131,7 @@ class AcademicDocumentValidator
 
     protected function extractDocxText(string $path): string
     {
-        $phpWord = IOFactory::load($path);
-        $text = '';
-
-        foreach ($phpWord->getSections() as $section) {
-            foreach ($section->getElements() as $element) {
-                if (method_exists($element, 'getText')) {
-                    $t = $element->getText();
-                    $text .= (is_string($t) ? $t : '') . "\n";
-                } elseif (method_exists($element, 'getElements')) {
-                    foreach ($element->getElements() as $child) {
-                        if (method_exists($child, 'getText')) {
-                            $childText = $child->getText();
-                            $text .= is_string($childText) ? $childText : '';
-                        }
-                    }
-                    $text .= "\n";
-                }
-            }
-        }
-
-        return $text;
+        // Tables included: a TOS keeps its topics, items and Bloom's levels in a table.
+        return \App\Support\DocxText::extract($path);
     }
 }
