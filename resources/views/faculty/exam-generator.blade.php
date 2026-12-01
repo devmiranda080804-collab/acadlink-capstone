@@ -1129,7 +1129,7 @@
                     <label for="dl-font">Font style</label>
                     <select id="dl-font" onchange="updateDownloadPreview()">
                         @foreach(\App\Support\ExamPrintOptions::FONTS as $font)
-                            <option value="{{ $font }}">{{ $font }}</option>
+                            <option value="{{ $font }}" style="font-family:'{{ $font }}'">{{ $font }}</option>
                         @endforeach
                     </select>
                 </div>

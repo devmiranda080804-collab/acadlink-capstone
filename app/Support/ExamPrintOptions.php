@@ -9,9 +9,17 @@ use Illuminate\Validation\Rule;
 // choice from Print Settings in the Exam Builder; until one is chosen, DEFAULTS are used.
 class ExamPrintOptions
 {
-    public const FONTS = ['Arial', 'Times New Roman', 'Calibri', 'Tahoma'];
+    // Fonts that come with Windows and Microsoft Office, as in Word, so the downloaded file prints
+    // the same on the school computers. Listed A to Z.
+    public const FONTS = [
+        'Arial', 'Arial Narrow', 'Book Antiqua', 'Bookman Old Style', 'Calibri', 'Cambria',
+        'Candara', 'Century Gothic', 'Comic Sans MS', 'Constantia', 'Corbel', 'Courier New',
+        'Garamond', 'Georgia', 'Palatino Linotype', 'Segoe UI', 'Tahoma', 'Times New Roman',
+        'Trebuchet MS', 'Verdana',
+    ];
 
-    public const SIZES = [10, 11, 12, 14];
+    // Whole point sizes, as in Word. Headings and notes are drawn 1–2 pt smaller, so 8 is the floor.
+    public const SIZES = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20];
 
     // Page size in twips (1 inch = 1440).
     public const PAPERS = [
