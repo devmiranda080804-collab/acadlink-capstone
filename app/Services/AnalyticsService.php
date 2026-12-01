@@ -41,6 +41,8 @@ class AnalyticsService
         $totalOnTime = 0;
         $totalLate = 0;
         $outstanding = [];
+        $byRequirement = [];
+        $missingByFaculty = [];
 
         foreach ($requirements as $req) {
             if ($req->per_course) {
@@ -71,31 +73,41 @@ class AnalyticsService
             $totalOnTime += min($onTimeCount, count($submittedIds));
             $totalLate += max(0, count($submittedIds) - $onTimeCount);
 
-            if (!$facultyId && $req->per_course) {
+            $byRequirement[] = [
+                'title'      => $req->title,
+                'submitted'  => count($submittedIds),
+                'expected'   => $expectedCount,
+                'deadline'   => $req->deadline?->format('M d, Y'),
+                'is_overdue' => $req->is_overdue,
+            ];
+
+            // Who has not submitted yet: one row per missing file, with the faculty member(s)
+            // who owe it; also counted per faculty member for the Faculty Progress table.
+            $row = fn ($faculty, $course) => [
+                'faculty'     => $faculty,
+                'course'      => $course,
+                'requirement' => $req->title,
+                'deadline'    => $req->deadline?->format('M d, Y'),
+                'is_overdue'  => $req->is_overdue,
+            ];
+            if ($req->per_course) {
                 foreach ($courses->whereNotIn('id', $submittedIds) as $course) {
-                    $outstanding[] = [
-                        'faculty'     => $course->code . ' (' . \App\Models\ProgramAssignment::with('faculty')->where('course_id', $course->id)
-                            ->where('school_year', $req->termSchoolYear())->where('semester', $req->termSemester())->get()
-                            ->map(fn ($a) => $a->faculty?->name)->filter()->implode(', ') . ')',
-                        'requirement' => $req->title,
-                        'type'        => $req->type,
-                        'deadline'    => $req->deadline?->format('Y-m-d'),
-                        'is_overdue'  => $req->is_overdue,
-                    ];
+                    $owners = ProgramAssignment::with('faculty')->where('course_id', $course->id)
+                        ->where('school_year', $req->termSchoolYear())->where('semester', $req->termSemester())->get()
+                        ->filter(fn ($a) => $a->faculty);
+                    foreach ($owners as $a) {
+                        $missingByFaculty[$a->faculty_id] = ($missingByFaculty[$a->faculty_id] ?? 0) + 1;
+                    }
+                    $outstanding[] = $row($owners->map(fn ($a) => $a->faculty->name)->implode(', ') ?: 'No faculty assigned', $course->code . ' — ' . $course->title);
                 }
-            } elseif (!$facultyId) {
+            } else {
                 $missingFaculty = User::where('role', 'faculty')->whereNull('archived_at')
-                    ->inProgram($req->program)
+                    ->when($facultyId, fn ($q) => $q->where('id', $facultyId), fn ($q) => $q->inProgram($req->program))
                     ->whereNotIn('id', $submittedIds)
                     ->get(['id', 'name']);
                 foreach ($missingFaculty as $f) {
-                    $outstanding[] = [
-                        'faculty'     => $f->name,
-                        'requirement' => $req->title,
-                        'type'        => $req->type,
-                        'deadline'    => $req->deadline?->format('Y-m-d'),
-                        'is_overdue'  => $req->is_overdue,
-                    ];
+                    $missingByFaculty[$f->id] = ($missingByFaculty[$f->id] ?? 0) + 1;
+                    $outstanding[] = $row($f->name, null);
                 }
             }
         }
@@ -109,6 +121,8 @@ class AnalyticsService
             // On time + late + missing = expected: the Submission status chart.
             'status'          => ['on_time' => min($totalOnTime, $totalSubmitted), 'late' => $totalLate, 'missing' => max(0, $totalExpected - $totalSubmitted)],
             'outstanding'     => $outstanding,
+            'by_requirement'  => $byRequirement,
+            'missing_by_faculty' => $missingByFaculty,
         ];
     }
 
@@ -164,7 +178,10 @@ class AnalyticsService
 
     // (3) Faculty Activity Summary — per-faculty counts of real activity for a term
     // (defaults to the current one when not given, so existing callers are unaffected).
-    public function facultyActivitySummary(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null): array
+    // Faculty Progress: per faculty member, how many courses they teach this term, how many
+    // required files they still owe ($missingByFaculty from complianceReport) and how many
+    // of their exams are finalized.
+    public function facultyActivitySummary(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null, array $missingByFaculty = []): array
     {
         $schoolYear ??= AcademicTerm::currentSchoolYear();
         $semester ??= AcademicTerm::currentSemester();
@@ -181,13 +198,11 @@ class AnalyticsService
                 ->pluck('id');
 
             $rows[] = [
-                'faculty'           => $faculty->name,
-                'exams_created'     => Exam::whereIn('program_assignment_id', $assignmentIds)->count(),
-                'exams_finalized'   => Exam::whereIn('program_assignment_id', $assignmentIds)->where('status', 'finalized')->count(),
-                'topics_filed'      => CourseTopic::where('created_by', $faculty->id)->count(),
-                'content_modules'   => ContentModule::where('created_by', $faculty->id)->count(),
-                'shared_resources'  => SharedResource::where('shared_by', $faculty->id)->count(),
-                'submissions_filed' => Submission::where('faculty_id', $faculty->id)->count(),
+                'faculty'         => $faculty->name,
+                'courses'         => $assignmentIds->count(),
+                'files_missing'   => $missingByFaculty[$faculty->id] ?? 0,
+                'exams_created'   => Exam::whereIn('program_assignment_id', $assignmentIds)->count(),
+                'exams_finalized' => Exam::whereIn('program_assignment_id', $assignmentIds)->where('status', 'finalized')->count(),
             ];
         }
 

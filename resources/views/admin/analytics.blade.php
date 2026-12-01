@@ -87,7 +87,7 @@
             <div class="page-header">
                 <div>
                     <div class="page-title">Analytics</div>
-                    <div class="page-sub">Institution-wide instructional reports — {{ $activity['school_year'] }}, {{ $activity['semester'] }}</div>
+                    <div class="page-sub">How every program is doing this term — {{ $activity['school_year'] }}, {{ $activity['semester'] }}</div>
                 </div>
                 <form method="GET" style="display:flex;gap:10px;">
                     <select name="program" class="filter-select" onchange="this.form.submit()">
@@ -109,118 +109,6 @@
                 </form>
             </div>
             @include('partials.analytics.overview', ['scope' => 'institution'])
-
-            {{-- 1. Instructional Compliance Report --}}
-            <div class="report-panel">
-                <div class="report-title">Instructional Compliance Report</div>
-                <div class="report-sub">Faculty submission status against active Submissions &amp; Deadline requirements, by type — selected term</div>
-                <table class="report-table">
-                    <thead><tr><th>Requirement Type</th><th>Expected</th><th>Submitted</th><th>On Time</th></tr></thead>
-                    <tbody>
-                        @forelse($compliance['by_type'] as $type => $row)
-                            <tr>
-                                <td>{{ \App\Models\SubmissionRequirement::typeLabel($type) }}</td>
-                                <td>{{ $row['expected'] }}</td>
-                                <td>{{ $row['submitted'] }}</td>
-                                <td>{{ $row['on_time'] }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="empty-row">No submission requirements posted yet.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="report-panel">
-                <div class="report-title">Outstanding Submissions</div>
-                <div class="report-sub">Faculty with no submission yet for a posted requirement</div>
-                <table class="report-table">
-                    <thead><tr><th>Faculty</th><th>Requirement</th><th>Type</th><th>Deadline</th></tr></thead>
-                    <tbody>
-                        @forelse($compliance['outstanding'] as $row)
-                            <tr>
-                                <td>{{ $row['faculty'] }}</td>
-                                <td>{{ $row['requirement'] }}</td>
-                                <td>{{ ucwords(str_replace('_', ' ', $row['type'])) }}</td>
-                                <td>{{ $row['deadline'] }} @if($row['is_overdue'])<span class="overdue-tag">&nbsp;OVERDUE</span>@endif</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="empty-row">All requirements are fully submitted.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- 2. Assessment Coverage Report --}}
-
-            <div class="report-panel">
-                <div class="report-title">Coverage by Course</div>
-                <table class="report-table">
-                    <thead><tr><th>Course</th><th>Actual Items</th><th>TOS Target Items</th></tr></thead>
-                    <tbody>
-                        @forelse($coverage['per_course'] as $course => $row)
-                            <tr>
-                                <td>{{ $course }}</td>
-                                <td>{{ $row['actual'] }}</td>
-                                <td>{{ $row['target'] }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="3" class="empty-row">No finalized exams yet.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- 3. Faculty Activity Summary --}}
-            <div class="report-panel">
-                <div class="report-title">Faculty Activity Summary</div>
-                <div class="report-sub">Recorded activity per faculty — {{ $activity['school_year'] }}, {{ $activity['semester'] }}</div>
-                <table class="report-table">
-                    <thead><tr><th>Faculty</th><th>Exams Created</th><th>Exams Finalized</th><th>Topics Filed</th><th>Content Modules</th><th>Shared Resources</th><th>Submissions Filed</th></tr></thead>
-                    <tbody>
-                        @forelse($activity['faculty'] as $row)
-                            <tr>
-                                <td>{{ $row['faculty'] }}</td>
-                                <td>{{ $row['exams_created'] }}</td>
-                                <td>{{ $row['exams_finalized'] }}</td>
-                                <td>{{ $row['topics_filed'] }}</td>
-                                <td>{{ $row['content_modules'] }}</td>
-                                <td>{{ $row['shared_resources'] }}</td>
-                                <td>{{ $row['submissions_filed'] }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7" class="empty-row">No faculty found.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- 4. Course Coordination Status Report --}}
-            <div class="report-panel">
-                <div class="report-title">Course Coordination Status Report</div>
-                <div class="report-sub">Multi-section courses — exam finalization alignment across co-faculty — {{ $coordination['school_year'] }}, {{ $coordination['semester'] }}</div>
-                <table class="report-table">
-                    <thead><tr><th>Course</th><th>Faculty</th><th>Prelim</th><th>Midterm</th><th>Final</th></tr></thead>
-                    <tbody>
-                        @forelse($coordination['courses'] as $row)
-                            <tr>
-                                <td>{{ $row['course'] }}</td>
-                                <td>{{ implode(', ', $row['faculty']) }}</td>
-                                @foreach(['Prelim','Midterm','Final'] as $period)
-                                    @php($p = $row['periods'][$period])
-                                    <td>
-                                        <span class="pill {{ $p['finalized'] == $p['of'] ? 'pill-ok' : ($p['finalized'] == 0 ? 'pill-bad' : 'pill-warn') }}">
-                                            {{ $p['finalized'] }} of {{ $p['of'] }}
-                                        </span>
-                                    </td>
-                                @endforeach
-                            </tr>
-                        @empty
-                            <tr><td colspan="5" class="empty-row">No multi-section courses this term.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
 
         </div>
     </div>
