@@ -17,8 +17,7 @@ class AnalyticsController extends Controller
         $semester = $request->query('semester') ?: AcademicTerm::currentSemester();
 
         // Only the shared courses this faculty member teaches.
-        $coordination = $analytics->courseCoordinationStatusReport($program, $schoolYear, $semester);
-        $coordination['courses'] = array_values(array_filter($coordination['courses'], fn ($c) => in_array(auth()->user()->name, $c['faculty'], true)));
+        $coordination = $analytics->courseCoordinationStatusReport($program, $schoolYear, $semester, $facultyId);
 
         return view('faculty.analytics', [
             'schoolYear'  => $schoolYear,

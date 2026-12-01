@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\ContentModule;
+use App\Models\CollaborativeDocument;
+use App\Models\CourseMaterial;
+use App\Models\CourseOutcome;
 use App\Models\CourseTopic;
 use App\Models\Exam;
 use App\Models\ProgramAssignment;
@@ -184,11 +186,11 @@ class AnalyticsService
         ];
     }
 
-    // (3) Faculty Activity Summary — per-faculty counts of real activity for a term
-    // (defaults to the current one when not given, so existing callers are unaffected).
-    // Faculty Progress: per faculty member, how many courses they teach this term, how many
-    // required files they still owe ($missingByFaculty from complianceReport) and how many
-    // of their exams are finalized.
+    // (3) Faculty Activity Summary — per faculty member for the term, the three parts the study
+    // names: document submissions (required files still owed, from complianceReport), assessment
+    // outputs (exams built and finalized) and course coordination activities (topics, course
+    // materials, shared documents and Shared Library resources they added for their courses).
+    // A summary for monitoring only, not a performance rating.
     public function facultyActivitySummary(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null, array $missingByFaculty = []): array
     {
         $schoolYear ??= AcademicTerm::currentSchoolYear();
@@ -200,27 +202,51 @@ class AnalyticsService
 
         $rows = [];
         foreach ($facultyQuery->get(['id', 'name']) as $faculty) {
-            $assignmentIds = ProgramAssignment::where('school_year', $schoolYear)
+            $assignments = ProgramAssignment::where('school_year', $schoolYear)
                 ->where('semester', $semester)
                 ->where('faculty_id', $faculty->id)
-                ->pluck('id');
+                ->get(['id', 'course_id']);
+            $assignmentIds = $assignments->pluck('id');
+            $courseIds = $assignments->pluck('course_id')->unique();
+
+            $topics = CourseTopic::whereIn('course_id', $courseIds)->where('created_by', $faculty->id)->count();
+            $materials = CourseMaterial::inTerm($schoolYear, $semester)->whereIn('course_id', $courseIds)->where('uploaded_by', $faculty->id)->count();
+            $documents = CollaborativeDocument::whereIn('course_id', $courseIds)->where('created_by', $faculty->id)->count();
+            $resources = SharedResource::inTerm($schoolYear, $semester)->where('shared_by', $faculty->id)->count();
 
             $rows[] = [
                 'faculty'         => $faculty->name,
-                'courses'         => $assignmentIds->count(),
+                'courses'         => $courseIds->count(),
                 'files_missing'   => $missingByFaculty[$faculty->id] ?? 0,
                 'exams_created'   => Exam::whereIn('program_assignment_id', $assignmentIds)->count(),
                 'exams_finalized' => Exam::whereIn('program_assignment_id', $assignmentIds)->where('status', 'finalized')->count(),
+                'topics'          => $topics,
+                'materials'       => $materials,
+                'documents'       => $documents,
+                'resources'       => $resources,
+                'coordination'    => $topics + $materials + $documents + $resources,
             ];
         }
 
         return ['school_year' => $schoolYear, 'semester' => $semester, 'faculty' => $rows];
     }
 
-    // (4) Course Coordination Status Report — courses with 2+ faculty assigned in a term
-    // (multi-section), and whether each assigned faculty has finalized their exam per period.
-    // Defaults to the current term when not given, so existing callers are unaffected.
-    public function courseCoordinationStatusReport(string|array|null $program = null, ?string $schoolYear = null, ?string $semester = null): array
+    // The instructional materials every section of a course works from, checked for the
+    // Course Coordination Status Report. Keys are the checks, values their plain labels.
+    const ALIGNMENT_CHECKS = [
+        'syllabus' => 'Official Syllabus',
+        'obtl'     => 'Official OBTL',
+        'tos'      => 'Official TOS',
+        'topics'   => 'Topics and Hours',
+        'outcomes' => 'CO–PO Mapping',
+    ];
+
+    // (4) Course Coordination Status Report — courses taught by two or more faculty in the term,
+    // and whether the instructional materials all their sections share are in place: the
+    // official Syllabus, OBTL and TOS in the master folder (Course Oversight), the topics and
+    // hours of every grading period, and every Course Outcome mapped to a Program Outcome. A
+    // course is aligned when all are in place. Exams finalized per period are kept as detail.
+    public function courseCoordinationStatusReport(string|array|null $program = null, ?string $schoolYear = null, ?string $semester = null, ?int $facultyId = null): array
     {
         $schoolYear ??= AcademicTerm::currentSchoolYear();
         $semester ??= AcademicTerm::currentSemester();
@@ -230,35 +256,55 @@ class AnalyticsService
             ->with(['course', 'faculty'])
             ->when($program, fn($q) => $q->whereHas('course', fn($c) => $c->whereIn('program', (array) $program)))
             ->get()
-            ->groupBy('course_id');
+            ->groupBy('course_id')
+            ->filter(fn ($group) => $group->count() > 1)
+            ->when($facultyId, fn ($groups) => $groups->filter(fn ($group) => $group->contains('faculty_id', $facultyId)));
 
         $rows = [];
-        foreach ($byCourse as $group) {
-            if ($group->count() < 2) continue; // only multi-section courses are a coordination concern
+        $courseIds = $byCourse->keys();
+        $materials = CourseMaterial::whereIn('course_id', $courseIds)->get(['course_id', 'type'])->groupBy('course_id');
+        $topicPeriods = CourseTopic::whereIn('course_id', $courseIds)->where('hours', '>', 0)->get(['course_id', 'grading_period'])->groupBy('course_id');
+        $outcomes = CourseOutcome::whereIn('course_id', $courseIds)->with('programOutcomes')->get()->groupBy('course_id');
 
+        foreach ($byCourse as $courseId => $group) {
             $course = $group->first()->course;
-            $periods = [];
+            $types = $materials->get($courseId, collect())->pluck('type');
+            $periods = $topicPeriods->get($courseId, collect())->pluck('grading_period')->unique();
+            $cos = $outcomes->get($courseId, collect());
+
+            $checks = [
+                'syllabus' => $types->contains('syllabus'),
+                'obtl'     => $types->contains('obtl'),
+                'tos'      => $types->contains('tos'),
+                'topics'   => collect(['Prelim', 'Midterm', 'Final'])->every(fn ($p) => $periods->contains($p)),
+                'outcomes' => $cos->isNotEmpty() && $cos->every(fn ($co) => $co->programOutcomes->isNotEmpty()),
+            ];
+
+            $exams = [];
             foreach (['Prelim', 'Midterm', 'Final'] as $period) {
-                $finalizedCount = 0;
-                foreach ($group as $assignment) {
-                    $finalizedCount += Exam::where('program_assignment_id', $assignment->id)
-                        ->where('grading_period', $period)
-                        ->where('status', 'finalized')
-                        ->exists() ? 1 : 0;
-                }
-                $periods[$period] = ['finalized' => $finalizedCount, 'of' => $group->count()];
+                $exams[$period] = Exam::whereIn('program_assignment_id', $group->pluck('id'))
+                    ->where('grading_period', $period)->where('status', 'finalized')
+                    ->distinct('program_assignment_id')->count('program_assignment_id');
             }
 
             $rows[] = [
-                'course'  => $course ? ($course->code . ' — ' . $course->title) : 'Unknown',
-                'faculty' => $group->pluck('faculty.name')->all(),
-                'periods' => $periods,
+                'course'   => $course ? ($course->code . ' — ' . $course->title) : 'Unknown',
+                'faculty'  => $group->pluck('faculty.name')->filter()->values()->all(),
+                'sections' => $group->count(),
+                'checks'   => $checks,
+                'missing'  => collect($checks)->filter(fn ($ok) => !$ok)->keys()->map(fn ($k) => self::ALIGNMENT_CHECKS[$k])->values()->all(),
+                'aligned'  => !in_array(false, $checks, true),
+                'exams'    => $exams,
             ];
         }
 
-        return ['school_year' => $schoolYear, 'semester' => $semester, 'courses' => $rows];
+        return [
+            'school_year' => $schoolYear,
+            'semester'    => $semester,
+            'checks'      => self::ALIGNMENT_CHECKS,
+            'courses'     => collect($rows)->sortBy('aligned')->values()->all(),
+        ];
     }
-
     // Requirements of a term; older ones saved without a term follow the current term
     // (as on the Submissions and Course Filing pages).
     protected static function inTerm($query, string $schoolYear, string $semester)
@@ -360,6 +406,14 @@ class AnalyticsService
                 $status[$state] = ($status[$state] ?? 0) + 1;
                 $courseDone[$course->id] = ($courseDone[$course->id] ?? true) && $state === 'validated';
             }
+        }
+
+        // As on the Course Filing page, a course also needs its OBE alignment: Course Outcomes
+        // defined and every one mapped to a Program Outcome.
+        $obe = CourseOutcome::whereIn('course_id', array_keys($courseDone))->with('programOutcomes')->get()->groupBy('course_id');
+        foreach ($courseDone as $id => $done) {
+            $cos = $obe->get($id, collect());
+            $courseDone[$id] = $done && $cos->isNotEmpty() && $cos->every(fn ($co) => $co->programOutcomes->isNotEmpty());
         }
 
         return [

@@ -1,7 +1,7 @@
 {{-- Analytics shared by the Dean, Program Head and Faculty pages, arranged as the four reports of
      the study's Instructional Reports and Analysis: Instructional Compliance, Assessment Coverage,
      Faculty Activity and Course Coordination. Every number comes from the selected term's records
-     (Submissions and Deadline, Course Filing, Exam Builder / TOS, Program Assignment).
+     (Submissions and Deadline, Course Filing, Exam Builder / TOS, Course Oversight, Program Assignment).
      Params: $compliance, $coverage, $trends, $filing, $activity, $counts, $coordination,
              $scope ('institution' | 'program' | 'own') --}}
 @php
@@ -14,6 +14,10 @@
     $examFinal = $trends['exam_finalized_total'] ?? 0;
     $outstanding = collect($compliance['outstanding']);
     $overdue = $outstanding->where('is_overdue', true)->count();
+    $coord = collect($coordination['courses'] ?? []);
+    $checkLabels = $coordination['checks'] ?? [];
+    $activityRows = collect($activity['faculty']);
+    $activityTotal = $activityRows->sum('coordination');
 
     // [label, value, sub, icon, tone]
     $tiles = [
@@ -23,9 +27,8 @@
         ['Courses with Complete Files', $filing['courses_filed'], 'of ' . $filing['courses'] . ' courses checked by the Secretary', 'folderCheck', 'violet'],
         ['Exams Created', $examTotal, max(0, $examTotal - $examFinal) . ' not yet finalized', 'clipboard', 'amber'],
         ['Exams Ready to Print', $examFinal, $pct($examFinal, $examTotal) . '% of exams finalized', 'fileCheck', 'green'],
-        $own ? ['My Courses', $counts['courses'], 'Assigned to you this term', 'cap', 'blue']
-             : ['Faculty Members', $counts['faculty'], $counts['faculty_teaching'] . ' teaching this term', 'users', 'blue'],
-        ['Shared Courses', $counts['shared_courses'], 'Taught by two or more faculty', 'layers', 'violet'],
+        ['Coordination Activities', $activityTotal, 'Topics, materials and shared files added', 'users', 'blue'],
+        ['Shared Courses Aligned', $coord->where('aligned', true)->count(), 'of ' . $coord->count() . ' taught by two or more faculty', 'layers', 'violet'],
     ];
 
     $statusRows = [['Submitted on time', $st['on_time'], 'good'], ['Submitted late', $st['late'], 'warn'], ['Not yet submitted', $st['missing'], 'critical']];
@@ -45,23 +48,32 @@
         ->map(fn ($r) => ['label' => $r['faculty'], 'ready' => $r['exams_finalized'], 'draft' => max(0, $r['exams_created'] - $r['exams_finalized'])])
         ->sortByDesc(fn ($r) => $r['ready'] + $r['draft'])->values();
 
+    // Course coordination activities per faculty member (or, for a faculty member, per kind).
+    $activityParts = ['topics' => 'Topics and hours', 'materials' => 'Course materials', 'documents' => 'Shared documents', 'resources' => 'Shared Library resources'];
+    $coordBars = $own
+        ? collect($activityParts)->map(fn ($label, $key) => ['label' => $label, 'value' => $activityRows->sum($key)])->values()
+        : $activityRows->where('coordination', '>', 0)->map(fn ($r) => ['label' => $r['faculty'], 'value' => $r['coordination'],
+            'parts' => collect($activityParts)->map(fn ($label, $key) => $label . ': ' . $r[$key])->values()->all()])->sortByDesc('value')->values();
+
+    // Bloom's coverage per course: questions in finalized exams vs. the number planned in the TOS.
+    $courseCoverage = collect($coverage['per_course'] ?? [])->map(fn ($r, $code) => ['label' => $code, 'actual' => $r['actual'], 'target' => $r['target']])->values();
+
+    // Course Coordination: how many shared courses have each item in place.
     $periods = ['Prelim', 'Midterm', 'Final'];
-    $coord = collect($coordination['courses'] ?? []);
-    $periodBars = collect($periods)->map(fn ($p) => [
-        'label' => $p,
-        'ready' => $coord->sum(fn ($c) => $c['periods'][$p]['finalized']),
-        'draft' => $coord->sum(fn ($c) => $c['periods'][$p]['of'] - $c['periods'][$p]['finalized']),
+    $alignBars = collect($checkLabels)->map(fn ($label, $key) => [
+        'label' => $label,
+        'ready' => $coord->filter(fn ($c) => $c['checks'][$key])->count(),
+        'draft' => $coord->reject(fn ($c) => $c['checks'][$key])->count(),
     ])->values();
+    $alignedCount = $coord->where('aligned', true)->count();
 
     $chartData = [
-        'trends' => $trends,
         'status' => array_column($statusRows, 1), 'statusLabels' => array_column($statusRows, 0), 'statusTones' => array_column($statusRows, 2),
         'filing' => array_column($filingRows, 1), 'filingLabels' => array_column($filingRows, 0), 'filingTones' => array_column($filingRows, 2),
-        'reqs' => $reqRows, 'bloom' => $levels, 'lotsHots' => [$lots, $hots], 'types' => $types,
-        'missing' => $missingBars, 'exams' => $examBars, 'periods' => $periodBars,
+        'reqs' => $reqRows, 'bloom' => $levels, 'lotsHots' => [$lots, $hots], 'types' => $types, 'courseCoverage' => $courseCoverage,
+        'missing' => $missingBars, 'exams' => $examBars, 'coordBars' => $coordBars,
+        'aligned' => [$alignedCount, $coord->count() - $alignedCount], 'alignBars' => $alignBars,
     ];
-    $hasSubmissions = (array_sum($trends['submitted_on_time'] ?? []) + array_sum($trends['submitted_late'] ?? [])) > 0;
-    $hasExamTrend = (array_sum($trends['exams_created'] ?? []) + array_sum($trends['exams_finalized'] ?? [])) > 0;
     $hasBloom = collect($levels)->sum(fn ($r) => $r['actual'] + $r['target']) > 0;
     $barHeight = fn ($n) => max(160, 30 * $n + 50);
     $dl = '<button type="button" class="an-dl" title="Download this chart" aria-label="Download this chart" onclick="anDownload(this)">'
@@ -167,22 +179,11 @@
     {{-- 1. Instructional Compliance Report --}}
     <div class="an-section">Instructional Compliance Report</div>
     <div class="an-section-sub">Required files in Submissions and Deadline, and course files checked in Course Filing.</div>
-    <div class="an-grid wide-first">
-        <div class="an-card" data-chart="Files Submitted per Month">
-            <div class="an-card-head"><div><div class="an-card-title">Files Submitted per Month</div><div class="an-card-sub">On time vs. late</div></div>{!! $dl !!}</div>
-            @if($hasSubmissions)
-                <div class="an-series-legend"><span><i class="line" style="background:var(--an-s1)"></i>On time</span><span><i class="line" style="background:var(--an-s2)"></i>Late</span></div>
-                <div class="an-plot"><canvas id="anSubTrend" role="img" aria-label="Files submitted per month"></canvas></div>
-            @else
-                <div class="an-empty">No files submitted this term yet.</div>
-            @endif
-        </div>
+    <div class="an-grid">
         <div class="an-card" data-chart="Status of Required Files">
             <div class="an-card-head"><div><div class="an-card-title">Status of Required Files</div><div class="an-card-sub">Every file that must be sent this term</div></div>{!! $dl !!}</div>
             @include('partials.analytics.donut', ['id' => 'anStatus', 'rows' => $statusRows, 'unit' => 'files', 'empty' => 'No required files for this term yet.'])
         </div>
-    </div>
-    <div class="an-grid">
         <div class="an-card" data-chart="Course Files Checked by the Secretary">
             <div class="an-card-head"><div><div class="an-card-title">Course Files Checked by the Secretary</div><div class="an-card-sub">As checked in Course Filing</div></div>{!! $dl !!}</div>
             @include('partials.analytics.donut', ['id' => 'anFiling', 'rows' => $filingRows, 'unit' => 'course files', 'empty' => 'No course files required this term.'])
@@ -207,13 +208,13 @@
     <div class="an-section">Assessment Coverage Report</div>
     <div class="an-section-sub">Exams built in the Assessment Generator and how their questions follow the TOS.</div>
     <div class="an-grid wide-first">
-        <div class="an-card" data-chart="Exams per Month">
-            <div class="an-card-head"><div><div class="an-card-title">Exams per Month</div><div class="an-card-sub">Exams created vs. finalized</div></div>{!! $dl !!}</div>
-            @if($hasExamTrend)
-                <div class="an-series-legend"><span><i class="line" style="background:var(--an-s1)"></i>Created</span><span><i class="line" style="background:var(--an-s2)"></i>Finalized</span></div>
-                <div class="an-plot"><canvas id="anExamTrend" role="img" aria-label="Exams per month"></canvas></div>
+        <div class="an-card" data-chart="Exam Questions by Bloom's Level">
+            <div class="an-card-head"><div><div class="an-card-title">Exam Questions by Bloom's Level</div><div class="an-card-sub">Actual questions vs. the TOS target</div></div>{!! $dl !!}</div>
+            @if($hasBloom)
+                <div class="an-series-legend"><span><i style="background:var(--an-s1)"></i>Actual</span><span><i style="background:var(--an-s2)"></i>TOS target</span></div>
+                <div class="an-plot"><canvas id="anBloom" role="img" aria-label="Exam questions by Bloom's level"></canvas></div>
             @else
-                <div class="an-empty">No exams built this term yet.</div>
+                <div class="an-empty">No finalized exams this term yet.</div>
             @endif
         </div>
         <div class="an-card" data-chart="Lower vs. Higher Order Thinking">
@@ -234,11 +235,11 @@
         </div>
     </div>
     <div class="an-grid wide-first">
-        <div class="an-card" data-chart="Exam Questions by Bloom's Level">
-            <div class="an-card-head"><div><div class="an-card-title">Exam Questions by Bloom's Level</div><div class="an-card-sub">Actual questions vs. the TOS target</div></div>{!! $dl !!}</div>
-            @if($hasBloom)
+        <div class="an-card" data-chart="Exam Questions per Course">
+            <div class="an-card-head"><div><div class="an-card-title">Exam Questions per Course</div><div class="an-card-sub">Questions in finalized exams vs. the number planned in the TOS</div></div>{!! $dl !!}</div>
+            @if($courseCoverage->isNotEmpty())
                 <div class="an-series-legend"><span><i style="background:var(--an-s1)"></i>Actual</span><span><i style="background:var(--an-s2)"></i>TOS target</span></div>
-                <div class="an-plot"><canvas id="anBloom" role="img" aria-label="Exam questions by Bloom's level"></canvas></div>
+                <div class="an-scroll"><div class="an-plot" style="height:{{ max(160, 44 * $courseCoverage->count() + 50) }}px"><canvas id="anCourseCoverage" role="img" aria-label="Exam questions per course"></canvas></div></div>
             @else
                 <div class="an-empty">No finalized exams this term yet.</div>
             @endif
@@ -253,10 +254,12 @@
         </div>
     </div>
 
-    {{-- 3. Faculty Activity Summary (Dean, Program Head) --}}
-    @unless($own)
-        <div class="an-section">Faculty Activity Summary</div>
-        <div class="an-section-sub">Who still owes files, and how far each faculty member is with their exams.</div>
+    {{-- 3. Faculty Activity Summary: document submissions, assessment outputs and course coordination activities --}}
+    <div class="an-section">{{ $own ? 'Your Activity Summary' : 'Faculty Activity Summary' }}</div>
+    <div class="an-section-sub">{{ $own ? 'What you added' : 'What each faculty member did' }} this term: required files, exams and course coordination work. For monitoring only, not a rating.</div>
+    @if($own)
+        <div class="an-grid">@include('partials.analytics.coordination')</div>
+    @else
         <div class="an-grid">
             <div class="an-card" data-chart="Files Not Yet Submitted per Faculty">
                 <div class="an-card-head"><div><div class="an-card-title">Files Not Yet Submitted per Faculty</div><div class="an-card-sub">Most files first</div></div>{!! $dl !!}</div>
@@ -271,29 +274,41 @@
                     <div class="an-empty">No exams built this term yet.</div>
                 @endif
             </div>
+            @include('partials.analytics.coordination')
         </div>
-    @endunless
+    @endif
 
-    {{-- 4. Course Coordination Status Report --}}
+    {{-- 4. Course Coordination Status Report: alignment of instructional materials across sections --}}
     <div class="an-section">Course Coordination Status Report</div>
-    <div class="an-section-sub">{{ $own ? 'Your shared courses' : 'Courses taught by two or more faculty' }}: whether every faculty member of the course has finalized the exam for each period.</div>
-    <div class="an-card" data-chart="Shared Courses: Exams Finalized per Period" style="margin-bottom:16px;">
-        <div class="an-card-head"><div><div class="an-card-title">Shared Courses: Exams Finalized per Period</div><div class="an-card-sub">{{ $coord->count() }} shared course{{ $coord->count() === 1 ? '' : 's' }} — one bar per period</div></div>{!! $dl !!}</div>
-        @if($coord->isNotEmpty())
-            <div class="an-series-legend"><span><i style="background:var(--an-good)"></i>Finalized</span><span><i style="background:var(--an-none)"></i>Not yet finalized</span></div>
-            <div class="an-plot"><canvas id="anPeriods" role="img" aria-label="Shared courses, exams finalized per period"></canvas></div>
-            <details class="an-data"><summary>View per course</summary>
-                <table><thead><tr><th>Course</th><th>Faculty</th>@foreach($periods as $p)<th>{{ $p }}</th>@endforeach</tr></thead><tbody>
+    <div class="an-section-sub">{{ $own ? 'Your courses' : 'Courses' }} taught by two or more faculty: whether the materials all sections share are in place (Course Oversight).</div>
+    @if($coord->isNotEmpty())
+        <div class="an-grid wide-first">
+            <div class="an-card" data-chart="Shared Course Materials in Place">
+                <div class="an-card-head"><div><div class="an-card-title">Shared Course Materials in Place</div><div class="an-card-sub">How many of the {{ $coord->count() }} shared course{{ $coord->count() === 1 ? '' : 's' }} have each item</div></div>{!! $dl !!}</div>
+                <div class="an-series-legend"><span><i style="background:var(--an-good)"></i>In place</span><span><i style="background:var(--an-none)"></i>Not yet</span></div>
+                <div class="an-plot"><canvas id="anAlignItems" role="img" aria-label="Shared course materials in place"></canvas></div>
+            </div>
+            <div class="an-card" data-chart="Shared Courses Aligned">
+                <div class="an-card-head"><div><div class="an-card-title">Shared Courses Aligned</div><div class="an-card-sub">Aligned = every item is in place</div></div>{!! $dl !!}</div>
+                @include('partials.analytics.donut', ['id' => 'anAligned', 'rows' => [['Aligned', $alignedCount, 'good'], ['Not yet aligned', $coord->count() - $alignedCount, 'warn']], 'unit' => 'shared courses', 'empty' => ''])
+            </div>
+        </div>
+        <div class="an-card full">
+            <div class="an-card-title">Shared Courses</div>
+            <div class="an-card-sub">Not yet aligned first. Exams: sections that finalized the exam for each period.</div>
+            <div class="an-data" style="margin-top:0">
+                <table><thead><tr><th>Course</th><th>Faculty</th><th>Still missing</th>@foreach($periods as $p)<th>{{ $p }} exam</th>@endforeach</tr></thead><tbody>
                     @foreach($coord as $row)
                         <tr><td>{{ $row['course'] }}</td><td>{{ implode(', ', $row['faculty']) }}</td>
-                            @foreach($periods as $p)<td>{{ $row['periods'][$p]['finalized'] }} of {{ $row['periods'][$p]['of'] }}</td>@endforeach</tr>
+                            <td class="{{ $row['aligned'] ? '' : 'late' }}">{{ $row['aligned'] ? 'None — aligned' : implode(', ', $row['missing']) }}</td>
+                            @foreach($periods as $p)<td>{{ $row['exams'][$p] }} of {{ $row['sections'] }}</td>@endforeach</tr>
                     @endforeach
                 </tbody></table>
-            </details>
-        @else
-            <div class="an-empty">{{ $own ? 'You have no shared courses this term.' : 'No courses with two or more faculty this term.' }}</div>
-        @endif
-    </div>
+            </div>
+        </div>
+    @else
+        <div class="an-card full"><div class="an-empty">{{ $own ? 'You have no shared courses this term.' : 'No courses with two or more faculty this term.' }}</div></div>
+    @endif
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -310,20 +325,6 @@
     var short = function (t) { return t.length > 26 ? t.slice(0, 25) + '…' : t; };
     var grid = { color: c('grid') };
 
-    var crosshair = { id: 'anCrosshair', afterDraw: function (chart) {
-        var a = chart.tooltip && chart.tooltip.getActiveElements();
-        if (!a || !a.length) return;
-        var x = a[0].element.x, ctx = chart.ctx, area = chart.chartArea;
-        ctx.save(); ctx.strokeStyle = c('axis'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke(); ctx.restore();
-    } };
-    var line = function (id, labels, series) {
-        var el = document.getElementById(id); if (!el) return;
-        new Chart(el, { type: 'line', plugins: [crosshair],
-            data: { labels: labels, datasets: series.map(function (s) { return { label: s.label, data: s.data, borderColor: s.color, backgroundColor: s.color, borderWidth: 2, tension: 0.35,
-                pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: s.color, pointBorderColor: c('surface'), pointBorderWidth: 2 }; }) },
-            options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: tooltip },
-                scales: { x: { grid: { display: false }, border: { color: c('axis') } }, y: { beginAtZero: true, grid: grid, border: { display: false }, ticks: { precision: 0 } } } } });
-    };
     var donut = function (id, labels, values, colors) {
         var el = document.getElementById(id); if (!el) return;
         new Chart(el, { type: 'doughnut',
@@ -347,11 +348,9 @@
     };
     var pick = function (rows, key) { return rows.map(function (r) { return r[key]; }); };
 
-    var t = data.trends;
-    line('anSubTrend', t.months, [{ label: 'On time', data: t.submitted_on_time, color: c('s1') }, { label: 'Late', data: t.submitted_late, color: c('s2') }]);
-    line('anExamTrend', t.months, [{ label: 'Created', data: t.exams_created, color: c('s1') }, { label: 'Finalized', data: t.exams_finalized, color: c('s2') }]);
     donut('anStatus', data.statusLabels, data.status, data.statusTones.map(c));
     donut('anFiling', data.filingLabels, data.filing, data.filingTones.map(c));
+    donut('anAligned', ['Aligned', 'Not yet aligned'], data.aligned, [c('good'), c('warn')]);
     donut('anLotsHots', ['Lower order', 'Higher order'], data.lotsHots, [c('s1'), c('s2')]);
 
     bars('anReqs', pick(data.reqs, 'title'), [{ label: 'Submitted', data: pick(data.reqs, 'rate'), backgroundColor: c('s1') }],
@@ -365,9 +364,14 @@
     bars('anExams', pick(data.exams, 'label'), [
         { label: 'Ready to print', data: pick(data.exams, 'ready'), backgroundColor: c('good') },
         { label: 'Not yet finalized', data: pick(data.exams, 'draft'), backgroundColor: c('none') }], { horizontal: true, stacked: true });
-    bars('anPeriods', pick(data.periods, 'label'), [
-        { label: 'Finalized', data: pick(data.periods, 'ready'), backgroundColor: c('good') },
-        { label: 'Not yet finalized', data: pick(data.periods, 'draft'), backgroundColor: c('none') }], { stacked: true });
+    bars('anCourseCoverage', pick(data.courseCoverage, 'label'), [
+        { label: 'Actual', data: pick(data.courseCoverage, 'actual'), backgroundColor: c('s1') },
+        { label: 'TOS target', data: pick(data.courseCoverage, 'target'), backgroundColor: c('s2') }], { horizontal: true });
+    bars('anCoord', pick(data.coordBars, 'label'), [{ label: 'Activities', data: pick(data.coordBars, 'value'), backgroundColor: c('s1') }],
+        { horizontal: true, callbacks: { afterBody: function (i) { return data.coordBars[i[0].dataIndex].parts || []; } } });
+    bars('anAlignItems', pick(data.alignBars, 'label'), [
+        { label: 'In place', data: pick(data.alignBars, 'ready'), backgroundColor: c('good') },
+        { label: 'Not yet', data: pick(data.alignBars, 'draft'), backgroundColor: c('none') }], { horizontal: true, stacked: true });
 })();
 
 // Download one chart as a PNG with its title on a white background.
