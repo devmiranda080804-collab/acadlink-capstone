@@ -37,6 +37,15 @@ class AnalyticsService
                 ->whereNull('archived_at')->inProgram($prog)->count();
         };
 
+        // The instructors of every course in a term, loaded once per term (not once per course).
+        $ownersByTerm = [];
+        $ownersOf = function (int $courseId, string $sy, string $sem) use (&$ownersByTerm) {
+            $ownersByTerm["$sy|$sem"] ??= ProgramAssignment::with('faculty:id,name')->where('school_year', $sy)->where('semester', $sem)
+                ->get(['course_id', 'faculty_id'])->filter(fn ($a) => $a->faculty)->groupBy('course_id');
+
+            return $ownersByTerm["$sy|$sem"]->get($courseId, collect());
+        };
+
         $byType = [];
         $totalExpected = 0;
         $totalSubmitted = 0;
@@ -94,9 +103,7 @@ class AnalyticsService
             ];
             if ($req->per_course) {
                 foreach ($courses->whereNotIn('id', $submittedIds) as $course) {
-                    $owners = ProgramAssignment::with('faculty')->where('course_id', $course->id)
-                        ->where('school_year', $req->termSchoolYear())->where('semester', $req->termSemester())->get()
-                        ->filter(fn ($a) => $a->faculty);
+                    $owners = $ownersOf($course->id, $req->termSchoolYear(), $req->termSemester());
                     foreach ($owners as $a) {
                         $missingByFaculty[$a->faculty_id] = ($missingByFaculty[$a->faculty_id] ?? 0) + 1;
                     }
@@ -200,34 +207,42 @@ class AnalyticsService
             ->when($program, fn($q) => $q->inProgram($program))
             ->when($facultyId, fn($q) => $q->where('id', $facultyId));
 
+        // One query per kind of record for everyone at once, so the page stays quick as the
+        // number of faculty grows.
+        $people = $facultyQuery->get(['id', 'name']);
+        $ids = $people->pluck('id');
+        $assignments = ProgramAssignment::where('school_year', $schoolYear)->where('semester', $semester)
+            ->whereIn('faculty_id', $ids)->get(['id', 'course_id', 'faculty_id'])->groupBy('faculty_id');
+        $allCourses = $assignments->flatten()->pluck('course_id')->unique();
+        $exams = Exam::whereIn('program_assignment_id', $assignments->flatten()->pluck('id'))->get(['faculty_id', 'program_assignment_id', 'status']);
+        $topics = CourseTopic::whereIn('course_id', $allCourses)->whereIn('created_by', $ids)->get(['course_id', 'created_by']);
+        $materials = CourseMaterial::inTerm($schoolYear, $semester)->whereIn('course_id', $allCourses)->whereIn('uploaded_by', $ids)->get(['course_id', 'uploaded_by']);
+        $documents = CollaborativeDocument::whereIn('course_id', $allCourses)->whereIn('created_by', $ids)->get(['course_id', 'created_by']);
+        $resources = SharedResource::inTerm($schoolYear, $semester)->whereIn('shared_by', $ids)->get(['shared_by'])->countBy('shared_by');
+
         $rows = [];
-        foreach ($facultyQuery->get(['id', 'name']) as $faculty) {
-            $assignments = ProgramAssignment::where('school_year', $schoolYear)
-                ->where('semester', $semester)
-                ->where('faculty_id', $faculty->id)
-                ->get(['id', 'course_id']);
-            $assignmentIds = $assignments->pluck('id');
-            $courseIds = $assignments->pluck('course_id')->unique();
+        foreach ($people as $faculty) {
+            $mine = $assignments->get($faculty->id, collect());
+            $assignmentIds = $mine->pluck('id');
+            $courseIds = $mine->pluck('course_id')->unique();
+            $myExams = $exams->whereIn('program_assignment_id', $assignmentIds);
+            // Records the faculty member added for the courses they teach this term.
+            $ownCount = fn ($records, $by) => $records->where($by, $faculty->id)->whereIn('course_id', $courseIds)->count();
 
-            $topics = CourseTopic::whereIn('course_id', $courseIds)->where('created_by', $faculty->id)->count();
-            $materials = CourseMaterial::inTerm($schoolYear, $semester)->whereIn('course_id', $courseIds)->where('uploaded_by', $faculty->id)->count();
-            $documents = CollaborativeDocument::whereIn('course_id', $courseIds)->where('created_by', $faculty->id)->count();
-            $resources = SharedResource::inTerm($schoolYear, $semester)->where('shared_by', $faculty->id)->count();
-
-            $rows[] = [
+            $row = [
                 'faculty'         => $faculty->name,
                 'courses'         => $courseIds->count(),
                 'files_missing'   => $missingByFaculty[$faculty->id] ?? 0,
-                'exams_created'   => Exam::whereIn('program_assignment_id', $assignmentIds)->count(),
-                'exams_finalized' => Exam::whereIn('program_assignment_id', $assignmentIds)->where('status', 'finalized')->count(),
-                'topics'          => $topics,
-                'materials'       => $materials,
-                'documents'       => $documents,
-                'resources'       => $resources,
-                'coordination'    => $topics + $materials + $documents + $resources,
+                'exams_created'   => $myExams->count(),
+                'exams_finalized' => $myExams->where('status', 'finalized')->count(),
+                'topics'          => $ownCount($topics, 'created_by'),
+                'materials'       => $ownCount($materials, 'uploaded_by'),
+                'documents'       => $ownCount($documents, 'created_by'),
+                'resources'       => $resources->get($faculty->id, 0),
             ];
+            $row['coordination'] = $row['topics'] + $row['materials'] + $row['documents'] + $row['resources'];
+            $rows[] = $row;
         }
-
         return ['school_year' => $schoolYear, 'semester' => $semester, 'faculty' => $rows];
     }
 
