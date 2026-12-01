@@ -32,7 +32,6 @@ class AnalyticsController extends Controller
             'trends'       => $analytics->monthlyTrends($program, null, $schoolYear, $semester),
             'filing'       => $analytics->courseFilingStatus($program, null, $schoolYear, $semester),
             'activity'     => $analytics->facultyActivitySummary($program, null, $schoolYear, $semester, $compliance['missing_by_faculty']),
-            'coordination' => $analytics->courseCoordinationStatusReport($program, $schoolYear, $semester),
         ]);
     }
 }
