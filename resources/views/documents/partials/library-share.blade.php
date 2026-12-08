@@ -10,6 +10,8 @@
     .library-field input, .library-field select, .library-field textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 12.5px; font-family: Arial, sans-serif; outline: none; background: #fff; }
     .library-field input:focus, .library-field select:focus, .library-field textarea:focus { border-color: #0f2557; }
     .library-field textarea { resize: vertical; min-height: 56px; }
+    .library-field select:disabled { background: #f3f4f6; color: #555; cursor: not-allowed; }
+    .library-hint { font-size: 11px; color: #777; margin-top: 4px; }
     .library-message { display: none; font-size: 12px; line-height: 1.5; padding: 9px 11px; border-radius: 6px; margin-bottom: 12px; white-space: pre-line; }
     .library-message.error { display: block; background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; }
     .library-message.success { display: block; background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
@@ -38,6 +40,10 @@
                         <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
                     @endforeach
                 </select>
+                {{-- A copy of a template keeps the type the Secretary gave the template (panel
+                     comment, CAPS2 Phase 1, Minor #4): shown, sent, but not changeable. --}}
+                <input type="hidden" id="library-type-fixed" name="type" disabled>
+                <div class="library-hint" id="library-type-hint" style="display:none;">Set from the template's type. It can't be changed.</div>
             </div>
             <div class="library-field">
                 <label for="library-title">Title <span style="color:#ef4444">*</span></label>
@@ -94,7 +100,16 @@
         var wanted = entry ? (entry.course_id ? 'course:' + entry.course_id : 'program:' + entry.program) : null;
         var first = target.querySelector('option:not([disabled])');
         target.value = wanted && target.querySelector('option[value="' + wanted + '"]:not([disabled])') ? wanted : (first ? first.value : '');
-        if (entry) type.value = entry.type;
+        if (entry) type.value = entry.type; else type.selectedIndex = 0;
+        // Locked to the template's category: the select is shown disabled and a hidden field
+        // carries the value (a disabled select isn't sent with the form).
+        var fixed = button.dataset.category || '';
+        var fixedInput = document.getElementById('library-type-fixed');
+        if (fixed) type.value = fixed;
+        type.disabled = !!fixed;
+        fixedInput.disabled = !fixed;
+        fixedInput.value = fixed;
+        document.getElementById('library-type-hint').style.display = fixed ? '' : 'none';
         document.getElementById('library-overlay').classList.add('open');
     }
 

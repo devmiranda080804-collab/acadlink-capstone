@@ -48,6 +48,16 @@ class ContentModule extends Model
         return $this->belongsTo(TemplateDocument::class, 'source_template_id');
     }
 
+    // The Shared Library category of a copy made from a template: the template type the
+    // Secretary gave it, fixed when sharing (panel comment, CAPS2 Phase 1, Minor #4). Null for
+    // the faculty member's own documents, whose category they pick.
+    public function libraryCategory(): ?string
+    {
+        $type = $this->source_template_id ? $this->sourceTemplate?->type : null;
+
+        return $type && array_key_exists($type, SharedResource::typeOptions()) ? $type : null;
+    }
+
     // Programs whose library this document can be shared to: the owner's programs, and for a
     // copy of an official template only those the Dean sent the template to.
     public function libraryPrograms(User $user): array

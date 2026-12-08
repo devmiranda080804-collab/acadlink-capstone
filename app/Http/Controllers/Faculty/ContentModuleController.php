@@ -141,6 +141,8 @@ class ContentModuleController extends Controller
             'target'      => 'required|string',
         ], [], ['type' => 'category', 'target' => 'share to']);
         $target = SharedResource::resolveTarget($data['target'], $module->libraryPrograms(auth()->user()));
+        // A copy of a template keeps the template's category, whatever was sent.
+        $data['type'] = $module->libraryCategory() ?? $data['type'];
 
         $path = 'shared-resources/' . bin2hex(random_bytes(20)) . '.' . $module->extension();
         Storage::disk('public')->copy($module->file_path, $path);
@@ -250,6 +252,8 @@ class ContentModuleController extends Controller
 
         $copy = ContentModule::create([
             'created_by'  => auth()->id(),
+            // Still a copy of the same template, so it keeps that template's library category.
+            'source_template_id' => $module->source_template_id,
             'title'       => $module->title . ' (Word copy)',
             'description' => $module->description,
         ] + $tools->storeWordCopy($contents, $module, 'content-modules'));
