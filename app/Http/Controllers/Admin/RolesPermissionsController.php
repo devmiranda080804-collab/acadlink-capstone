@@ -26,6 +26,7 @@ class RolesPermissionsController extends Controller
             'dashboard'              => 'Dashboard',
             'document-repository'    => 'Document Repository',
             'template-distribution'  => 'Templates',
+            'submission-tracking'    => 'Submission Tracking',
             'course-filing'          => 'Course Filing',
             'account-management'     => 'Account Management',
             'announcements'          => 'Announcements',

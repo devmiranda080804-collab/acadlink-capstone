@@ -32,6 +32,7 @@ class RolePermissionsSeeder extends Seeder
                 'dashboard',
                 'document-repository',
                 'template-distribution',
+                'submission-tracking',
                 'course-filing',
                 'account-management',
                 'announcements',

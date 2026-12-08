@@ -312,6 +312,7 @@ Route::middleware('role:secretary')->prefix('secretary')->group(function () {
     Route::post('/template-distribution', [TemplateDistributionController::class, 'store']);
     Route::post('/template-distribution/{template}/new-version', [TemplateDistributionController::class, 'newVersion']);
     Route::delete('/template-distribution/{template}', [TemplateDistributionController::class, 'destroy']);
+    Route::get('/submission-tracking', [\App\Http\Controllers\Secretary\SubmissionTrackingController::class, 'index']);
     Route::get('/course-filing', [CourseFilingController::class, 'index']);
     Route::post('/course-filing/submissions/{submission}/review', [CourseFilingController::class, 'review']);
 

@@ -55,6 +55,7 @@ class SidebarMenu
             ],
             'Documents' => [
                 ['template-distribution', 'Templates', '/secretary/template-distribution', 'secretary/template-distribution*', 'send', 'returnedTemplatesCount'],
+                ['submission-tracking', 'Submission Tracking', '/secretary/submission-tracking', 'secretary/submission-tracking*', 'clock', null],
                 ['course-filing', 'Course Filing', '/secretary/course-filing', 'secretary/course-filing*', 'folderCheck', 'filingToCheckCount'],
                 ['document-repository', 'Document Repository', '/secretary/document-repository', 'secretary/document-repository*', 'archive', null],
                 ['system-cms', 'System CMS', '/secretary/system-cms', 'secretary/system-cms*', 'layout', null],

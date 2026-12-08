@@ -15,7 +15,7 @@ class TemplateDocument extends Model
     protected $fillable = [
         'created_by', 'title', 'type', 'version', 'root_template_id', 'file_path', 'file_name',
         'file_type', 'file_size', 'superseded_at',
-        'status', 'reviewed_by', 'reviewed_at', 'return_reason',
+        'status', 'submitted_at', 'reviewed_by', 'reviewed_at', 'return_reason',
     ];
 
     // Workflow: the Secretary uploads (pending), or edits a new version in the system (draft)
@@ -57,6 +57,14 @@ class TemplateDocument extends Model
 
     protected static function booted(): void
     {
+        // The moment it is sent to the Dean (uploaded, a new version, or a draft submitted),
+        // shown on the Secretary's Submission Tracking page.
+        static::saving(function (TemplateDocument $document) {
+            if ($document->status === self::STATUS_PENDING && $document->isDirty('status')) {
+                $document->submitted_at = now();
+            }
+        });
+
         // Every version of a template (including its very first) shares one
         // root_template_id, set to its own id right after creation — lets
         // "all versions of this template" be a single flat query instead of
@@ -72,6 +80,7 @@ class TemplateDocument extends Model
     protected function casts(): array
     {
         return [
+            'submitted_at'  => 'datetime',
             'reviewed_at'   => 'datetime',
             'superseded_at' => 'datetime',
             'last_edited_at' => 'datetime',
