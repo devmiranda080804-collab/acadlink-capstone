@@ -308,15 +308,10 @@
                 @csrf
                 <div class="modal-title" id="modal-title">Add Requirement</div>
 
-                <div class="modal-field">
-                    <label>Title <span style="color:#ef4444">*</span></label>
-                    <input type="text" name="title" id="f-title" placeholder="e.g. Syllabus for AY 2026-2027" required>
-                </div>
-
                 <div class="modal-row">
                     <div class="modal-field">
-                        <label>Type</label>
-                        <select name="type" id="f-type">
+                        <label for="f-type">Type</label>
+                        <select name="type" id="f-type" onchange="onTypeChange()">
                             @foreach(\App\Models\SubmissionRequirement::typeOptions() as $key => $label)
                                 <option value="{{ $key }}">{{ $label }}</option>
                             @endforeach
@@ -326,6 +321,13 @@
                         <label>Deadline <span style="color:#ef4444">*</span></label>
                         <input type="date" name="deadline" id="f-deadline" required>
                     </div>
+                </div>
+
+                {{-- Filled in from the type (panel comment, CAPS2 Phase 1, Minor #3), still editable. --}}
+                <div class="modal-field">
+                    <label for="f-title">Title <span style="color:#ef4444">*</span></label>
+                    <input type="text" name="title" id="f-title" placeholder="e.g. Syllabus – 1st Sem, A.Y. 2026-2027" required>
+                    <div class="modal-hint">Filled in from the type you pick. You can change it.</div>
                 </div>
 
                 <div class="modal-field">
@@ -455,6 +457,31 @@
             }
         });
 
+        // Title filled in from the type, e.g. "Syllabus – 1st Sem, A.Y. 2026-2027". It follows the
+        // type while the Program Head hasn't written their own title; a written title is kept,
+        // with the old type's name swapped for the new one if it appears in it.
+        const REQ_TYPE_LABELS = @json(\App\Models\SubmissionRequirement::typeOptions());
+        const CURRENT_TERM = @json(\App\Support\AcademicTerm::shortLabel(\App\Support\AcademicTerm::currentSemester(), \App\Support\AcademicTerm::currentSchoolYear()));
+        let titleTerm = CURRENT_TERM;
+        let titleType = null;
+        function typeName(type) { return REQ_TYPE_LABELS[type] || TEMPLATE_TYPE_LABELS[type] || ''; }
+        function suggestedTitle(type) {
+            if (!type || type === 'other') return '';
+            return typeName(type) + (titleTerm ? ' – ' + titleTerm : '');
+        }
+        function onTypeChange() {
+            const title = document.getElementById('f-title');
+            const type = document.getElementById('f-type').value;
+            const current = title.value.trim();
+            const oldName = titleType ? typeName(titleType) : '';
+            if (!current || current === suggestedTitle(titleType)) {
+                title.value = suggestedTitle(type);
+            } else if (oldName && type !== 'other' && current.includes(oldName)) {
+                title.value = current.replace(oldName, typeName(type));
+            }
+            titleType = type;
+        }
+
         function openAddModal() {
             document.getElementById('modal-title').textContent = 'Add Requirement';
             document.getElementById('req-form').action = BASE;
@@ -465,6 +492,9 @@
             document.getElementById('f-description').value = '';
             removeHiddenTypeOption();
             document.getElementById('f-type').selectedIndex = 0;
+            titleTerm = CURRENT_TERM;
+            titleType = null;
+            onTypeChange();
             document.getElementById('f-urgent').checked = false;
             document.getElementById('f-per-course').checked = true;
             document.getElementById('f-per-course').disabled = false;
@@ -494,6 +524,12 @@
                 typeSelect.add(option);
             }
             typeSelect.value = req.type;
+            // The saved title stays; changing the type later fills it in the same way.
+            const SEM = { 'First Semester': '1st Sem', 'Second Semester': '2nd Sem', 'Summer': 'Summer' };
+            titleTerm = req.semester || req.school_year
+                ? [SEM[req.semester] || req.semester, req.school_year ? 'A.Y. ' + req.school_year : null].filter(Boolean).join(', ')
+                : CURRENT_TERM;
+            titleType = req.type;
             document.getElementById('f-urgent').checked = req.priority === 'urgent';
             document.getElementById('f-per-course').checked = !!req.per_course;
             setFileTypes(req.file_types && req.file_types.length ? req.file_types : FILE_TYPE_DEFAULTS);
