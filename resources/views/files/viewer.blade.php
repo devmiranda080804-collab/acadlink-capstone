@@ -39,6 +39,9 @@
         .viewer-frame { width: 100%; max-width: 1100px; height: 100%; border: none; background: #fff; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
         .viewer-image { max-width: 100%; max-height: 100%; object-fit: contain; align-self: center; background: #fff; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
         .viewer-docx { width: 100%; max-width: 1100px; }
+        /* Until the document is drawn, the empty container must not take the row's width,
+           or the "Preparing the preview" box is pushed off the middle. */
+        .viewer-docx:empty { display: none; }
         .viewer-docx .docx-wrapper { background: transparent !important; padding: 0 !important; }
 
         .viewer-empty { align-self: center; background: #fff; border-radius: 10px; padding: 32px 36px; text-align: center; max-width: 440px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
