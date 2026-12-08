@@ -159,7 +159,8 @@ Route::middleware('role:faculty')->prefix('faculty')->group(function () {
     Route::get('/cms/{module}/versions', [ContentModuleController::class, 'versions']);
     Route::post('/cms/{module}/versions/{version}/restore', [ContentModuleController::class, 'restoreVersion']);
     Route::post('/cms/{module}/convert', [ContentModuleController::class, 'convert']);
-    Route::delete('/cms/{module}', [ContentModuleController::class, 'destroy']);
+    Route::patch('/cms/{module}/archive', [ContentModuleController::class, 'archive']);
+    Route::patch('/cms/{module}/restore', [ContentModuleController::class, 'restore']);
 
     // Collaboration API (Google Docs-backed)
     Route::get('/collab/courses/{course}/documents', [CollaborationController::class, 'index']);

@@ -41,15 +41,19 @@ class TemplateController extends Controller
         }
 
         // The faculty member's own documents, newest work first: where they come back to a copy.
-        $copies = ContentModule::with('libraryEntry')
+        // Archived copies are kept apart, for restoring.
+        $allCopies = ContentModule::with('libraryEntry')
             ->where('created_by', auth()->id())
             ->whereNotNull('file_path')
             ->orderByRaw('COALESCE(last_edited_at, created_at) DESC')
             ->get();
+        [$archivedCopies, $copies] = $allCopies->partition(fn ($c) => $c->archived_at !== null);
+        $archivedCopies = $archivedCopies->sortByDesc('archived_at')->values();
+        $copies = $copies->values();
 
         $libraryCourses = Course::whereIn('program', $myPrograms)->orderBy('program')->orderBy('code')->get();
 
-        return view('faculty.my-template', compact('templates', 'copies', 'libraryCourses', 'myPrograms', 'term'));
+        return view('faculty.my-template', compact('templates', 'copies', 'archivedCopies', 'libraryCourses', 'myPrograms', 'term'));
     }
 
     // Makes a new personal copy each time and opens it in the editor. The official template

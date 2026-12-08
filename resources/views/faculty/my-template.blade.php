@@ -99,6 +99,13 @@
         .icon-btn-danger { color: #b91c1c; border-color: #fca5a5; }
         .icon-btn-danger:hover { background: #fee2e2; }
         .card-delete { margin: 0; }
+        .archived-copies > summary { cursor: pointer; list-style: none; }
+        .archived-copies > summary::-webkit-details-marker { display: none; }
+        .archived-copies > summary::before { content: '▸'; display: inline-block; margin-right: 6px; transition: transform .15s; color: #888; }
+        .archived-copies[open] > summary::before { transform: rotate(90deg); }
+        .archived-copies[open] > summary { margin-bottom: 12px; }
+        .archived-card { opacity: .85; background: #fafafa; }
+        .archived-badge { background: #f3f4f6; color: #6b7280; }
         .btn-copy-open { flex: 1; min-width: 0; background: #0f2557; color: #fff; text-decoration: none; }
         .btn-copy-open:hover { background: #1a3a7a; }
         .btn-sm { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 600; padding: 8px 12px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; text-decoration: none; flex: 1; }
@@ -188,6 +195,36 @@
                             @endforeach
                         </div>
                     </div>
+                @endif
+
+                @if($archivedCopies->isNotEmpty())
+                    {{-- Copies taken out of My Copies; kept, not deleted, and can be restored. --}}
+                    <details class="folder-section archived-copies">
+                        <summary class="folder-section-title">
+                            Archived Copies
+                            <span class="folder-section-count">{{ $archivedCopies->count() }} file{{ $archivedCopies->count() == 1 ? '' : 's' }}</span>
+                        </summary>
+                        <div class="template-grid">
+                            @foreach($archivedCopies as $copy)
+                                <div class="template-card archived-card">
+                                    <div class="card-top">
+                                        <span class="card-icon">{{ ['xlsx' => '📊', 'pptx' => '📽️', 'pdf' => '📄'][$copy->extension()] ?? '📝' }}</span>
+                                        <span class="status-badge archived-badge">Archived</span>
+                                    </div>
+                                    <div class="card-title">{{ $copy->title }}</div>
+                                    <div class="card-meta">{{ strtoupper($copy->file_type) }} • {{ $copy->readable_size }} • Archived {{ $copy->archived_at->format('M j, Y') }}</div>
+                                    <div class="card-actions">
+                                        <form method="POST" action="{{ url('/faculty/cms/' . $copy->id . '/restore') }}" style="margin:0;flex:1;display:flex;">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn-sm btn-copy-open" style="flex:1;">Restore</button>
+                                        </form>
+                                        <a class="icon-btn" href="{{ \App\Support\FileLinks::download('module', $copy->id) }}" title="Download" aria-label="Download">@include('documents.partials.icon', ['name' => 'download'])</a>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </details>
                 @endif
 
                 <div class="folder-section">

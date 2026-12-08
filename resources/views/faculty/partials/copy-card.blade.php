@@ -19,10 +19,11 @@
         @if($libraryPrograms)
         <button type="button" class="icon-btn {{ $libraryEntry ? 'icon-btn-active' : '' }}" data-programs="{{ implode(' ', $libraryPrograms) }}" title="{{ $libraryEntry ? 'In the Shared Library. Click to update it' : 'Share to Library' }}" aria-label="{{ $libraryEntry ? 'Update in Shared Library' : 'Share to Library' }}" data-library-refresh data-url="{{ url('/faculty/cms/' . $copy->id . '/library') }}" data-title="{{ $copy->title }}" @if($libraryEntry) data-entry="{{ json_encode($libraryEntry->only(['title', 'type', 'description', 'course_id', 'program'])) }}" @endif onclick="openLibraryShare(this)">@include('documents.partials.icon', ['name' => 'library'])</button>
         @endif
-        <form method="POST" action="{{ url('/faculty/cms/' . $copy->id) }}" class="card-delete" data-confirm="Delete {{ $copy->title }}? This can't be undone.{{ $libraryEntry ? ' The copy already in the Shared Library stays there.' : '' }}" data-confirm-title="Delete copy?" data-confirm-button="Delete">
+        {{-- Archived, never deleted: the record and file are kept and can be restored. --}}
+        <form method="POST" action="{{ url('/faculty/cms/' . $copy->id . '/archive') }}" class="card-delete" data-confirm="Move {{ $copy->title }} to Archived Copies? It leaves My Copies but is kept, and you can restore it anytime.{{ $libraryEntry ? ' The copy in the Shared Library stays there.' : '' }}" data-confirm-title="Archive copy?" data-confirm-button="Archive">
             @csrf
-            @method('DELETE')
-            <button type="submit" class="icon-btn icon-btn-danger" title="Delete" aria-label="Delete">@include('documents.partials.icon', ['name' => 'trash'])</button>
+            @method('PATCH')
+            <button type="submit" class="icon-btn" title="Archive" aria-label="Archive">@include('documents.partials.icon', ['name' => 'archive'])</button>
         </form>
     </div>
 </div>

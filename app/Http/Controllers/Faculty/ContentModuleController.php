@@ -257,21 +257,24 @@ class ContentModuleController extends Controller
         return response()->json(['redirect' => url('/faculty/cms/' . $copy->id . '/edit')]);
     }
 
-    public function destroy(ContentModule $module)
+    // A copy is archived, not deleted, so its record and file are kept (panel comment, CAPS2
+    // Phase 1, Minor #2). It leaves My Copies and can be restored from Archived Copies.
+    public function archive(ContentModule $module)
     {
         abort_unless($module->created_by === auth()->id(), 403);
 
-        if ($module->file_path) {
-            Storage::disk('public')->delete($module->file_path);
-        }
+        $module->update(['archived_at' => now()]);
 
-        if ($module->google_doc_id) {
-            (new GoogleDocsService())->deleteDocument($module->google_doc_id);
-        }
+        return back()->with('success', "{$module->title} moved to Archived Copies. You can restore it anytime.");
+    }
 
-        $module->delete();
+    public function restore(ContentModule $module)
+    {
+        abort_unless($module->created_by === auth()->id(), 403);
 
-        return back()->with('success', 'Document deleted.');
+        $module->update(['archived_at' => null]);
+
+        return back()->with('success', "{$module->title} is back in My Copies.");
     }
 
     // Faculty in the same program can work together on a document.

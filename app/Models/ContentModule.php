@@ -13,7 +13,7 @@ class ContentModule extends Model
 
     protected $fillable = [
         'created_by', 'source_template_id', 'title', 'description', 'content',
-        'google_doc_id', 'file_path', 'file_name', 'file_type', 'file_size',
+        'google_doc_id', 'file_path', 'file_name', 'file_type', 'file_size', 'archived_at',
     ];
 
     // What a new blank document can be: extension => label and icon.
@@ -28,7 +28,7 @@ class ContentModule extends Model
 
     protected function casts(): array
     {
-        return ['last_edited_at' => 'datetime'];
+        return ['last_edited_at' => 'datetime', 'archived_at' => 'datetime'];
     }
 
     public function creator()
