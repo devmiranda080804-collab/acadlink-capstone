@@ -66,40 +66,16 @@ class CourseCoordinationController extends Controller
     // the same topic list. Feeds the Assessment Generator's TOS Generator
     // (Panel comment #8: Total Hours must be auto-fetched from OBE data).
 
-    // How the topic form's fields are named in validation messages. The form has one
-    // "Week" box ("3", or "1-2" for several weeks), split into week_from/week_to.
-    const TOPIC_FIELD_NAMES = ['week_from' => 'Week', 'week_to' => 'Week'];
-    const TOPIC_MESSAGES = [
-        'week_from.required' => 'Enter the week, for example 3, or 1-2 for a topic over several weeks.',
-        'week_from.integer'  => 'Enter the week as a number, for example 3, or a range like 1-2.',
-        'week_to.integer'    => 'Enter the week as a number, for example 3, or a range like 1-2.',
-        'week_to.gte'        => 'In a range of weeks, the second week can\'t be earlier than the first (for example 1-2, not 2-1).',
-    ];
-
-    // "3" -> week 3; "1-2" (or "1 – 2", "1 to 2") -> weeks 1 to 2. Anything else is left
-    // as-is in week_from so the validation explains what to type.
-    protected function splitWeek(Request $request): void
-    {
-        if (!$request->has('week')) {
-            return;
-        }
-        $week = trim((string) $request->input('week'));
-        if (preg_match('/^(\d+)\s*(?:-|–|—|to)\s*(\d+)$/iu', $week, $m)) {
-            $request->merge(['week_from' => $m[1], 'week_to' => $m[2]]);
-        } else {
-            $request->merge(['week_from' => $week === '' ? null : $week, 'week_to' => null]);
-        }
-    }
+    // The form sends "weeks": the number of weeks a topic takes, e.g. 4 (panel comment,
+    // CAPS2 Phase 1, Minor #5).
 
     public function storeCourseTopic(Request $request)
     {
-        $this->splitWeek($request);
         $request->validate([
             'course_id'      => 'required|exists:courses,id',
             'grading_period' => 'required|in:Prelim,Midterm,Final',
             'topic'          => 'required|string|max:255',
-            'week_from'      => 'required|integer|min:1|max:' . CourseTopic::MAX_WEEK,
-            'week_to'        => 'nullable|integer|gte:week_from|max:' . CourseTopic::MAX_WEEK,
+            // TODO (#5): add the rule for 'weeks' here.
             'hours'          => 'required|integer|min:1',
             'key_points'     => 'nullable|string|max:5000',
             // Required when first adding a topic — Teaching Notes alone is not
@@ -107,7 +83,7 @@ class CourseCoordinationController extends Controller
             // drafting. Editing an existing topic can still leave it as-is
             // (see updateCourseTopic()), since it may already have a module.
             'module'         => 'required|file|mimes:pdf,docx|max:20480', // 20MB max
-        ], self::TOPIC_MESSAGES, self::TOPIC_FIELD_NAMES);
+        ]);
 
         // Security: only for courses this faculty is actually assigned to teach
         $course = Course::whereIn('id', $this->assignedCourseIds())
@@ -131,7 +107,7 @@ class CourseCoordinationController extends Controller
             'course_id'        => $course->id,
             'grading_period'   => $request->grading_period,
             'topic'            => $request->topic,
-            'weeks'            => CourseTopic::weeksValue((int) $request->week_from, $request->filled('week_to') ? (int) $request->week_to : null),
+            'weeks'            => (string) (int) $request->weeks,
             'hours'            => $request->hours,
             // A Word module's text, kept for the AI (it can't read Word files directly).
             'notes'            => $moduleData['extracted_notes'],
@@ -149,15 +125,13 @@ class CourseCoordinationController extends Controller
     {
         abort_unless($this->assignedCourseIds()->contains($courseTopic->course_id), 403);
 
-        $this->splitWeek($request);
         $request->validate([
             'topic'  => 'required|string|max:255',
-            'week_from' => 'required|integer|min:1|max:' . CourseTopic::MAX_WEEK,
-            'week_to'   => 'nullable|integer|gte:week_from|max:' . CourseTopic::MAX_WEEK,
+            // TODO (#5): add the rule for 'weeks' here.
             'hours'  => 'required|integer|min:1',
             'key_points' => 'nullable|string|max:5000',
             'module' => 'nullable|file|mimes:pdf,docx|max:20480',
-        ], self::TOPIC_MESSAGES, self::TOPIC_FIELD_NAMES);
+        ]);
 
         if ($duplicate = $this->duplicateTopic($courseTopic->course_id, $request->topic, $courseTopic->id)) {
             return back()->withErrors(['topic' => $duplicate])->withInput()->with('active_tab', 'topics');
@@ -165,7 +139,7 @@ class CourseCoordinationController extends Controller
 
         $data = [
             'topic' => $request->topic,
-            'weeks' => CourseTopic::weeksValue((int) $request->week_from, $request->filled('week_to') ? (int) $request->week_to : null),
+            'weeks' => (string) (int) $request->weeks,
             'hours' => $request->hours,
             'key_points' => self::keyPointsValue($request->key_points),
         ];
@@ -197,7 +171,7 @@ class CourseCoordinationController extends Controller
         $request->validate([
             'module' => 'required|file|mimes:pdf,docx|max:20480',
             'topic'  => 'nullable|string|max:255',
-        ], self::TOPIC_MESSAGES, self::TOPIC_FIELD_NAMES);
+        ]);
 
         $file = $request->file('module');
         $isPdf = strtolower($file->getClientOriginalExtension()) === 'pdf';

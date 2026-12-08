@@ -16,34 +16,30 @@ class CourseTopic extends Model
         return \App\Services\ModuleKeyPointsService::clean($this->key_points);
     }
 
-    // Weeks are stored as numbers only: "3" for a single week, "1-2" for a range.
+    // Weeks are stored as the number of weeks a topic takes, e.g. "4" (panel comment, CAPS2
+    // Phase 1, Minor #5). Topics saved before then hold a range such as "1-2".
     const MAX_WEEK = 24;
 
-    public static function weeksValue(int $from, ?int $to): string
-    {
-        $to = $to ?: $from;
-
-        return $from === $to ? (string) $from : "{$from}-{$to}";
-    }
-
-    // [from, to], or [null, null] for an old free-text value that isn't numeric.
-    public function weekRange(): array
+    // How many weeks the topic takes; an older "1-2" range counts as 2. Null for an old
+    // free-text value that isn't a number.
+    public function weekCount(): ?int
     {
         if ($this->weeks && preg_match('/^(\d+)(?:-(\d+))?$/', $this->weeks, $m)) {
-            return [(int) $m[1], (int) ($m[2] ?? $m[1])];
+            return isset($m[2]) ? (int) $m[2] - (int) $m[1] + 1 : (int) $m[1];
         }
 
-        return [null, null];
+        return null;
     }
 
+    // "4 weeks — Topic" in the topic list.
     public function getWeeksLabelAttribute(): ?string
     {
-        [$from, $to] = $this->weekRange();
-        if ($from === null) {
+        $n = $this->weekCount();
+        if ($n === null) {
             return $this->weeks;
         }
 
-        return $from === $to ? "Week {$from}" : "Weeks {$from}-{$to}";
+        return $n . ' week' . ($n === 1 ? '' : 's');
     }
 
     public function course()
