@@ -41,7 +41,8 @@ class TosDocumentBuilder
 
         $doc = new TosTemplate(resource_path(self::TEMPLATE));
 
-        // An instructor in two programs gets both on the TOS, and both Program Heads sign.
+        // Only the course's own program and its Program Head (panel comment, CAPS2 Phase 1,
+        // Minor #6): an instructor's other programs no longer add their heads as signatories.
         $programs = self::programsFor($course, ...$instructors->all());
         $heads = Signatories::programHeads($programs);
         $programHead = $heads[0];
@@ -79,10 +80,15 @@ class TosDocumentBuilder
         return $path;
     }
 
-    // The course's program first, then the instructors' other programs.
+    // The program the TOS is for: the course's own. Only when a course has no program are
+    // the instructors' programs used, so the sheet still names one.
     public static function programsFor(Course $course, User ...$instructors): array
     {
-        $codes = [$course->program];
+        if ($course->program) {
+            return [$course->program];
+        }
+
+        $codes = [];
         foreach ($instructors as $instructor) {
             array_push($codes, ...$instructor->programCodes());
         }
