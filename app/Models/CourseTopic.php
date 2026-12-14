@@ -16,12 +16,10 @@ class CourseTopic extends Model
         return \App\Services\ModuleKeyPointsService::clean($this->key_points);
     }
 
-    // Weeks are stored as the number of weeks a topic takes, e.g. "4" (panel comment, CAPS2
-    // Phase 1, Minor #5). Topics saved before then hold a range such as "1-2".
+    // Weeks are stored as text, e.g. "3" or a range such as "1-2".
     const MAX_WEEK = 24;
 
-    // How many weeks the topic takes; an older "1-2" range counts as 2. Null for an old
-    // free-text value that isn't a number.
+    // How many weeks the topic takes: "1-2" counts as 2. Null for a value that isn't a number.
     public function weekCount(): ?int
     {
         if ($this->weeks && preg_match('/^(\d+)(?:-(\d+))?$/', $this->weeks, $m)) {
@@ -31,7 +29,7 @@ class CourseTopic extends Model
         return null;
     }
 
-    // "4 weeks — Topic" in the topic list.
+    // The weeks shown before the topic name in the topic list.
     public function getWeeksLabelAttribute(): ?string
     {
         $n = $this->weekCount();
@@ -39,7 +37,7 @@ class CourseTopic extends Model
             return $this->weeks;
         }
 
-        return $n . ' week' . ($n === 1 ? '' : 's');
+        return 'Week ' . $this->weeks;
     }
 
     public function course()

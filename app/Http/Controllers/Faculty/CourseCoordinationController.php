@@ -66,8 +66,7 @@ class CourseCoordinationController extends Controller
     // the same topic list. Feeds the Assessment Generator's TOS Generator
     // (Panel comment #8: Total Hours must be auto-fetched from OBE data).
 
-    // The form sends "weeks": the number of weeks a topic takes, e.g. 4 (panel comment,
-    // CAPS2 Phase 1, Minor #5).
+    // The form sends "weeks" for each topic.
 
     public function storeCourseTopic(Request $request)
     {
@@ -75,7 +74,7 @@ class CourseCoordinationController extends Controller
             'course_id'      => 'required|exists:courses,id',
             'grading_period' => 'required|in:Prelim,Midterm,Final',
             'topic'          => 'required|string|max:255',
-            'weeks'          => 'required|integer|min:1|max:' . CourseTopic::MAX_WEEK,
+            'weeks'          => 'required|string|max:20',
             'hours'          => 'required|integer|min:1',
             'key_points'     => 'nullable|string|max:5000',
             // Required when first adding a topic — Teaching Notes alone is not
@@ -107,7 +106,7 @@ class CourseCoordinationController extends Controller
             'course_id'        => $course->id,
             'grading_period'   => $request->grading_period,
             'topic'            => $request->topic,
-            'weeks'            => (string) (int) $request->weeks,
+            'weeks'            => trim($request->weeks),
             'hours'            => $request->hours,
             // A Word module's text, kept for the AI (it can't read Word files directly).
             'notes'            => $moduleData['extracted_notes'],
@@ -127,7 +126,7 @@ class CourseCoordinationController extends Controller
 
         $request->validate([
             'topic'  => 'required|string|max:255',
-            'weeks'  => 'required|integer|min:1|max:' . CourseTopic::MAX_WEEK,
+            'weeks'  => 'required|string|max:20',
             'hours'  => 'required|integer|min:1',
             'key_points' => 'nullable|string|max:5000',
             'module' => 'nullable|file|mimes:pdf,docx|max:20480',
@@ -139,7 +138,7 @@ class CourseCoordinationController extends Controller
 
         $data = [
             'topic' => $request->topic,
-            'weeks' => (string) (int) $request->weeks,
+            'weeks' => trim($request->weeks),
             'hours' => $request->hours,
             'key_points' => self::keyPointsValue($request->key_points),
         ];

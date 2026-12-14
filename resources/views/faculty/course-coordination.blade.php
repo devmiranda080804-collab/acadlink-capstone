@@ -515,11 +515,9 @@
                 </div>
                 <div class="modal-row-3">
                     <div class="modal-field" style="grid-column: span 2;">
-                        {{-- The number of weeks the topic takes, e.g. 4 (panel comment, CAPS2 Phase 1, Minor #5). --}}
-                        <label for="topic-field-week">Number of weeks</label>
-                        <input type="number" name="weeks" id="topic-field-week" min="1" max="{{ \App\Models\CourseTopic::MAX_WEEK }}" step="1"
-                            placeholder="e.g. 4" required oninput="computeTopicHours()">
-                        <div class="field-note">How many weeks this topic takes, for example 4.</div>
+                        <label for="topic-field-week">Week</label>
+                        <input type="text" name="weeks" id="topic-field-week" placeholder="e.g. 3, or 1-4" required oninput="computeTopicHours()">
+                        <div class="field-note">One week (3), or a range of weeks (1-4).</div>
                     </div>
                     <div class="modal-field">
                         <label>Hours per week</label>
@@ -780,10 +778,10 @@
 
         // Hours = number of weeks x hours per week. Re-runs whenever the weeks or the
         // hours per week change; the faculty can still type a different total.
-        // The number of weeks typed, or null if it isn't a whole number from 1 up.
+        // How many weeks the typed value covers, or null if it can't be read.
         function topicWeekCount() {
-            var n = parseInt(document.getElementById('topic-field-week').value, 10);
-            return n >= 1 ? n : null;
+            var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(document.getElementById('topic-field-week').value);
+            return m ? parseInt(m[2] || m[1], 10) - parseInt(m[1], 10) + 1 : null;
         }
 
         function computeTopicHours() {
@@ -912,10 +910,10 @@
             document.getElementById('topic-modal-title').textContent = 'Edit Topic';
             document.getElementById('topic-modal-sub').textContent = 'Grading period: ' + topic.grading_period;
             document.getElementById('topic-field-topic').value = topic.topic || '';
-            // New topics store a count ("4"); an older "1-2" range counts as 2 weeks.
+            // "1-2" counts as 2 weeks.
             var range = /^(\d+)(?:-(\d+))?$/.exec(topic.weeks || '');
             var weekCount = range ? (range[2] ? parseInt(range[2], 10) - parseInt(range[1], 10) + 1 : parseInt(range[1], 10)) : 0;
-            document.getElementById('topic-field-week').value = weekCount || '';
+            document.getElementById('topic-field-week').value = topic.weeks || '';
             document.getElementById('topic-field-hours-per-week').value =
                 weekCount && topic.hours % weekCount === 0 ? topic.hours / weekCount : 3;
             document.getElementById('topic-field-hours').value = topic.hours || '';
