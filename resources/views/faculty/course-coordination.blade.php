@@ -515,9 +515,8 @@
                 </div>
                 <div class="modal-row-3">
                     <div class="modal-field" style="grid-column: span 2;">
-                        <label for="topic-field-week">Week</label>
-                        <input type="text" name="weeks" id="topic-field-week" placeholder="e.g. 3, or 1-4" required oninput="computeTopicHours()">
-                        <div class="field-note">One week (3), or a range of weeks (1-4).</div>
+                        <label for="topic-field-week">Weeks</label>
+                        <input type="text" name="weeks" id="topic-field-week" placeholder="e.g. 1-4" required oninput="computeTopicHours()">
                     </div>
                     <div class="modal-field">
                         <label>Hours per week</label>
@@ -778,10 +777,10 @@
 
         // Hours = number of weeks x hours per week. Re-runs whenever the weeks or the
         // hours per week change; the faculty can still type a different total.
-        // How many weeks the typed value covers, or null if it can't be read.
+        // How many weeks: "4" is 4 weeks, a range "1-4" is also 4 weeks. Null if it can't be read.
         function topicWeekCount() {
             var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(document.getElementById('topic-field-week').value);
-            return m ? parseInt(m[2] || m[1], 10) - parseInt(m[1], 10) + 1 : null;
+            return m ? (m[2] ? parseInt(m[2], 10) - parseInt(m[1], 10) + 1 : parseInt(m[1], 10)) : null;
         }
 
         function computeTopicHours() {
@@ -913,7 +912,7 @@
             // "1-2" counts as 2 weeks.
             var range = /^(\d+)(?:-(\d+))?$/.exec(topic.weeks || '');
             var weekCount = range ? (range[2] ? parseInt(range[2], 10) - parseInt(range[1], 10) + 1 : parseInt(range[1], 10)) : 0;
-            document.getElementById('topic-field-week').value = topic.weeks || '';
+            document.getElementById('topic-field-week').value = weekCount || '';
             document.getElementById('topic-field-hours-per-week').value =
                 weekCount && topic.hours % weekCount === 0 ? topic.hours / weekCount : 3;
             document.getElementById('topic-field-hours').value = topic.hours || '';

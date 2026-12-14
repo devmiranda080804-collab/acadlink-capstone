@@ -29,7 +29,7 @@ class CourseTopic extends Model
         return null;
     }
 
-    // The weeks shown before the topic name in the topic list.
+    // "4 weeks — Topic" in the topic list.
     public function getWeeksLabelAttribute(): ?string
     {
         $n = $this->weekCount();
@@ -37,7 +37,7 @@ class CourseTopic extends Model
             return $this->weeks;
         }
 
-        return 'Week ' . $this->weeks;
+        return $n . ' week' . ($n === 1 ? '' : 's');
     }
 
     public function course()
