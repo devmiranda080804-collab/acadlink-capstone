@@ -52,6 +52,7 @@ class AnalyticsService
         $totalOnTime = 0;
         $totalLate = 0;
         $outstanding = [];
+        $files = collect();
         $byRequirement = [];
         $missingByFaculty = [];
 
@@ -59,10 +60,11 @@ class AnalyticsService
             if ($req->per_course) {
                 $faculty = $facultyId ? User::find($facultyId) : null;
                 $courses = $req->courses($faculty);
-                $files = $req->submissions()->whereIn('course_id', $courses->pluck('id'))->get();
+                $sent = $req->submissions()->whereIn('course_id', $courses->pluck('id'))->get();
                 $expectedCount = $courses->count();
-                $submittedIds = $files->pluck('course_id')->unique()->all();
-                $onTimeCount = $files->where('status', 'submitted')->count();
+                $submittedIds = $sent->pluck('course_id')->unique()->all();
+                $onTimeCount = $sent->where('status', 'submitted')->count();
+                $counted = $sent->unique('course_id');
             } else {
                 $expectedCount = $facultyId ? 1 : $facultyCount($req->program);
                 // Shared faculty count once for the group: their file for the same kind of
@@ -72,6 +74,12 @@ class AnalyticsService
                     : $req->coveringSubmissions()->values();
                 $submittedIds = $req->submissions->pluck('faculty_id')->merge($covered->pluck('faculty_id'))->unique()->values()->all();
                 $onTimeCount = $req->submissions->where('status', 'submitted')->count() + $covered->where('status', 'submitted')->count();
+                $counted = collect($req->submissions->all())->concat($covered)->unique('faculty_id');
+            }
+
+            // The files counted as submitted, with the requirement each one counts for here.
+            foreach ($counted as $file) {
+                $files->push(['submission' => $file, 'requirement' => $req]);
             }
 
             $byType[$req->type] ??= ['expected' => 0, 'submitted' => 0, 'on_time' => 0];
@@ -130,6 +138,7 @@ class AnalyticsService
             // On time + late + missing = expected: the Submission status chart.
             'status'          => ['on_time' => min($totalOnTime, $totalSubmitted), 'late' => $totalLate, 'missing' => max(0, $totalExpected - $totalSubmitted)],
             'outstanding'     => $outstanding,
+            'files'           => $files,
             'by_requirement'  => $byRequirement,
             'missing_by_faculty' => $missingByFaculty,
         ];
@@ -197,8 +206,9 @@ class AnalyticsService
     // names: document submissions (required files still owed, from complianceReport), assessment
     // outputs (exams built and finalized) and course coordination activities (topics, course
     // materials, shared documents and Shared Library resources they added for their courses).
-    // A summary for monitoring only, not a performance rating.
-    public function facultyActivitySummary(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null, array $missingByFaculty = []): array
+    // A summary for monitoring only, not a performance rating. $withRecords also returns the
+    // coordination records behind each count ('records').
+    public function facultyActivitySummary(string|array|null $program = null, ?int $facultyId = null, ?string $schoolYear = null, ?string $semester = null, array $missingByFaculty = [], bool $withRecords = false): array
     {
         $schoolYear ??= AcademicTerm::currentSchoolYear();
         $semester ??= AcademicTerm::currentSemester();
@@ -215,10 +225,13 @@ class AnalyticsService
             ->whereIn('faculty_id', $ids)->get(['id', 'course_id', 'faculty_id'])->groupBy('faculty_id');
         $allCourses = $assignments->flatten()->pluck('course_id')->unique();
         $exams = Exam::whereIn('program_assignment_id', $assignments->flatten()->pluck('id'))->get(['faculty_id', 'program_assignment_id', 'status']);
-        $topics = CourseTopic::whereIn('course_id', $allCourses)->whereIn('created_by', $ids)->get(['course_id', 'created_by']);
-        $materials = CourseMaterial::inTerm($schoolYear, $semester)->whereIn('course_id', $allCourses)->whereIn('uploaded_by', $ids)->get(['course_id', 'uploaded_by']);
-        $documents = CollaborativeDocument::whereIn('course_id', $allCourses)->whereIn('created_by', $ids)->get(['course_id', 'created_by']);
-        $resources = SharedResource::inTerm($schoolYear, $semester)->whereIn('shared_by', $ids)->get(['shared_by'])->countBy('shared_by');
+        $records = [
+            'topics'    => CourseTopic::whereIn('course_id', $allCourses)->whereIn('created_by', $ids)->get($withRecords ? ['*'] : ['course_id', 'created_by']),
+            'materials' => CourseMaterial::inTerm($schoolYear, $semester)->whereIn('course_id', $allCourses)->whereIn('uploaded_by', $ids)->get($withRecords ? ['*'] : ['course_id', 'uploaded_by']),
+            'documents' => CollaborativeDocument::whereIn('course_id', $allCourses)->whereIn('created_by', $ids)->get($withRecords ? ['*'] : ['course_id', 'created_by']),
+            'resources' => SharedResource::inTerm($schoolYear, $semester)->whereIn('shared_by', $ids)->get($withRecords ? ['*'] : ['shared_by']),
+        ];
+        $addedBy = ['topics' => 'created_by', 'materials' => 'uploaded_by', 'documents' => 'created_by', 'resources' => 'shared_by'];
 
         $rows = [];
         foreach ($people as $faculty) {
@@ -227,7 +240,9 @@ class AnalyticsService
             $courseIds = $mine->pluck('course_id')->unique();
             $myExams = $exams->whereIn('program_assignment_id', $assignmentIds);
             // Records the faculty member added for the courses they teach this term.
-            $ownCount = fn ($records, $by) => $records->where($by, $faculty->id)->whereIn('course_id', $courseIds)->count();
+            // Shared Library resources count whether or not they belong to a course.
+            $own = collect($records)->map(fn ($list, $kind) => $list->where($addedBy[$kind], $faculty->id)
+                ->when($kind !== 'resources', fn ($l) => $l->whereIn('course_id', $courseIds))->values());
 
             $row = [
                 'faculty'         => $faculty->name,
@@ -235,13 +250,13 @@ class AnalyticsService
                 'files_missing'   => $missingByFaculty[$faculty->id] ?? 0,
                 'exams_created'   => $myExams->count(),
                 'exams_finalized' => $myExams->where('status', 'finalized')->count(),
-                'topics'          => $ownCount($topics, 'created_by'),
-                'materials'       => $ownCount($materials, 'uploaded_by'),
-                'documents'       => $ownCount($documents, 'created_by'),
-                'resources'       => $resources->get($faculty->id, 0),
+                'topics'          => $own['topics']->count(),
+                'materials'       => $own['materials']->count(),
+                'documents'       => $own['documents']->count(),
+                'resources'       => $own['resources']->count(),
             ];
             $row['coordination'] = $row['topics'] + $row['materials'] + $row['documents'] + $row['resources'];
-            $rows[] = $row;
+            $rows[] = $withRecords ? $row + ['records' => $own] : $row;
         }
         return ['school_year' => $schoolYear, 'semester' => $semester, 'faculty' => $rows];
     }
@@ -303,6 +318,7 @@ class AnalyticsService
             }
 
             $rows[] = [
+                'course_id' => $courseId,
                 'course'   => $course ? ($course->code . ' — ' . $course->title) : 'Unknown',
                 'faculty'  => $group->pluck('faculty.name')->filter()->values()->all(),
                 'sections' => $group->count(),
@@ -334,6 +350,16 @@ class AnalyticsService
         });
     }
 
+    // Every exam built for the term's courses (the Exams Created and Exams Ready to Print tiles).
+    public function termExams(string|array|null $program, ?int $facultyId, string $schoolYear, string $semester)
+    {
+        return Exam::whereHas('programAssignment', function ($a) use ($schoolYear, $semester, $program) {
+            $a->where('school_year', $schoolYear)->where('semester', $semester)
+                ->when($program, fn ($q) => $q->whereHas('course', fn ($c) => $c->whereIn('program', (array) $program)));
+        })
+            ->when($facultyId, fn ($q) => $q->where('faculty_id', $facultyId));
+    }
+
     // (5) Monthly trends for the term: files submitted on time vs late (Submissions and
     // Deadline), and exams created vs finalized (Exam Builder). Months run from the first
     // recorded activity of the term to its last (to this month for the current term).
@@ -346,11 +372,7 @@ class AnalyticsService
             ->when($facultyId, fn ($q) => $q->where('faculty_id', $facultyId))
             ->get(['status', 'submitted_at', 'created_at']);
 
-        $exams = Exam::whereHas('programAssignment', function ($a) use ($schoolYear, $semester, $program) {
-            $a->where('school_year', $schoolYear)->where('semester', $semester)
-                ->when($program, fn ($q) => $q->whereHas('course', fn ($c) => $c->whereIn('program', (array) $program)));
-        })
-            ->when($facultyId, fn ($q) => $q->where('faculty_id', $facultyId))
+        $exams = $this->termExams($program, $facultyId, $schoolYear, $semester)
             ->get(['status', 'created_at', 'finalized_at']);
 
         $dates = collect()
@@ -411,6 +433,7 @@ class AnalyticsService
 
         $status = ['validated' => 0, 'pending' => 0, 'returned' => 0, 'missing' => 0];
         $courseDone = [];
+        $perCourse = [];
         foreach ($requirements as $req) {
             $courses = $req->courses($faculty);
             $files = Submission::where('requirement_id', $req->id)->whereIn('course_id', $courses->pluck('id'))
@@ -419,6 +442,9 @@ class AnalyticsService
                 $file = $files->get($course->id);
                 $state = !$file ? 'missing' : ($file->filing_status ?: 'pending');
                 $status[$state] = ($status[$state] ?? 0) + 1;
+                $perCourse[$course->id] ??= ['course' => $course, 'validated' => 0, 'required' => 0];
+                $perCourse[$course->id]['required']++;
+                $perCourse[$course->id]['validated'] += $state === 'validated' ? 1 : 0;
                 $courseDone[$course->id] = ($courseDone[$course->id] ?? true) && $state === 'validated';
             }
         }
@@ -428,13 +454,16 @@ class AnalyticsService
         $obe = CourseOutcome::whereIn('course_id', array_keys($courseDone))->with('programOutcomes')->get()->groupBy('course_id');
         foreach ($courseDone as $id => $done) {
             $cos = $obe->get($id, collect());
-            $courseDone[$id] = $done && $cos->isNotEmpty() && $cos->every(fn ($co) => $co->programOutcomes->isNotEmpty());
+            $mapped = $cos->isNotEmpty() && $cos->every(fn ($co) => $co->programOutcomes->isNotEmpty());
+            $courseDone[$id] = $done && $mapped;
+            $perCourse[$id] += ['mapped' => $mapped, 'complete' => $courseDone[$id]];
         }
 
         return [
             'status'        => $status,
             'courses'       => count($courseDone),
             'courses_filed' => count(array_filter($courseDone)),
+            'per_course'    => array_values($perCourse),
         ];
     }
 

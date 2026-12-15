@@ -27,6 +27,7 @@ use App\Http\Controllers\Faculty\TemplateController;
 use App\Http\Controllers\ProgramHead\TemplateReviewController;
 use App\Http\Controllers\Admin\TemplateApprovalController;
 use App\Http\Controllers\Secretary\TemplateDistributionController;
+use App\Http\Controllers\AnalyticsListController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\ProgramHead\DashboardController as PHDashboardController;
@@ -143,6 +144,7 @@ Route::middleware('role:faculty')->prefix('faculty')->group(function () {
     Route::post('/course-coordination/materials', [CourseCoordinationController::class, 'storeMaterial']);
     Route::delete('/course-coordination/materials/{material}', [CourseCoordinationController::class, 'destroyMaterial']);
     Route::get('/analytics', [FacultyAnalyticsController::class, 'index']);
+    Route::get('/analytics/{list}', [AnalyticsListController::class, 'show'])->whereIn('list', array_keys(AnalyticsListController::LISTS));
     Route::get('/calendar', [CalendarController::class, 'index']);
     Route::get('/announcements', [FacultyAnnouncementController::class, 'index']);
     Route::get('/submissions', [FacultySubmissionController::class, 'index']);
@@ -220,6 +222,7 @@ Route::middleware('role:admin')->prefix('admin')->group(function () {
     Route::delete('/program-assignment/{assignment}', [ProgramAssignmentController::class, 'destroy']);
 
     Route::get('/analytics', [AdminAnalyticsController::class, 'index']);
+    Route::get('/analytics/{list}', [AnalyticsListController::class, 'show'])->whereIn('list', array_keys(AnalyticsListController::LISTS));
     Route::get('/settings', [AdminSettingsController::class, 'index']);
     Route::put('/settings', [AdminSettingsController::class, 'update']);
     Route::post('/settings/school-years', [AdminSettingsController::class, 'addSchoolYear']);
@@ -289,6 +292,7 @@ Route::middleware(['role:program_head', \App\Http\Middleware\UseActiveProgram::c
     Route::delete('/submissions/{requirement}', [PHSubmissionController::class, 'destroy']);
 
     Route::get('/analytics', [PHAnalyticsController::class, 'index']);
+    Route::get('/analytics/{list}', [AnalyticsListController::class, 'show'])->whereIn('list', array_keys(AnalyticsListController::LISTS));
 });
 
 /*

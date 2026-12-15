@@ -19,16 +19,20 @@
     $activityRows = collect($activity['faculty']);
     $activityTotal = $activityRows->sum('coordination');
 
-    // [label, value, sub, icon, tone]
+    // Each tile opens the list of the records it counts, for the same term (and program).
+    $listBase = url()->current();
+    $listQuery = http_build_query(array_filter(['program' => $selectedProgram ?? null, 'school_year' => $schoolYear, 'semester' => $semester]));
+
+    // [label, value, sub, icon, tone, list]
     $tiles = [
-        ['Required Files', $compliance['total_expected'], 'To be sent this term', 'files', 'blue'],
-        ['Files Submitted', $compliance['total_submitted'], $st['on_time'] . ' on time · ' . $st['late'] . ' late', 'checkCircle', 'green'],
-        ['Not Yet Submitted', $st['missing'], $overdue . ' already overdue', 'clock', 'red'],
-        ['Courses with Complete Files', $filing['courses_filed'], 'of ' . $filing['courses'] . ' courses checked by the Secretary', 'folderCheck', 'violet'],
-        ['Exams Created', $examTotal, max(0, $examTotal - $examFinal) . ' not yet finalized', 'clipboard', 'amber'],
-        ['Exams Ready to Print', $examFinal, $pct($examFinal, $examTotal) . '% of exams finalized', 'fileCheck', 'green'],
-        ['Coordination Activities', $activityTotal, 'Topics, materials and shared files added', 'users', 'blue'],
-        ['Shared Courses Aligned', $coord->where('aligned', true)->count(), 'of ' . $coord->count() . ' taught by two or more faculty', 'layers', 'violet'],
+        ['Required Files', $compliance['total_expected'], 'To be sent this term', 'files', 'blue', 'required-files'],
+        ['Files Submitted', $compliance['total_submitted'], $st['on_time'] . ' on time · ' . $st['late'] . ' late', 'checkCircle', 'green', 'files-submitted'],
+        ['Not Yet Submitted', $st['missing'], $overdue . ' already overdue', 'clock', 'red', 'not-yet-submitted'],
+        ['Courses with Complete Files', $filing['courses_filed'], 'of ' . $filing['courses'] . ' courses checked by the Secretary', 'folderCheck', 'violet', 'complete-courses'],
+        ['Exams Created', $examTotal, max(0, $examTotal - $examFinal) . ' not yet finalized', 'clipboard', 'amber', 'exams-created'],
+        ['Exams Ready to Print', $examFinal, $pct($examFinal, $examTotal) . '% of exams finalized', 'fileCheck', 'green', 'exams-ready'],
+        ['Coordination Activities', $activityTotal, 'Topics, materials and shared files added', 'users', 'blue', 'coordination-activities'],
+        ['Shared Courses Aligned', $coord->where('aligned', true)->count(), 'of ' . $coord->count() . ' taught by two or more faculty', 'layers', 'violet', 'shared-courses'],
     ];
 
     $statusRows = [['Submitted on time', $st['on_time'], 'good'], ['Submitted late', $st['late'], 'warn'], ['Not yet submitted', $st['missing'], 'critical']];
@@ -94,7 +98,9 @@
     .an-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 8px; }
     @media (max-width: 1100px) { .an-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 520px) { .an-tiles { grid-template-columns: 1fr; } }
-    .an-tile { background: var(--an-surface); border: 1px solid var(--an-line); border-radius: 12px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 10px; min-width: 0; }
+    .an-tile { background: var(--an-surface); border: 1px solid var(--an-line); border-radius: 12px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 10px; min-width: 0; color: inherit; text-decoration: none; transition: box-shadow .2s ease, border-color .2s ease; }
+    .an-tile:hover { border-color: #9db2dc; box-shadow: 0 6px 18px rgba(15, 37, 87, .1); }
+    .an-tile:focus-visible { border-radius: 12px; }
     .an-tile-label { font-size: 12.5px; font-weight: 600; color: var(--an-ink-2); }
     .an-tile-value { font-size: 28px; font-weight: 800; color: var(--an-ink); line-height: 1.15; margin-top: 4px; }
     .an-tile-sub { font-size: 11.5px; color: var(--an-ink-2); margin-top: 2px; }
@@ -168,11 +174,11 @@
     </div>
 
     <div class="an-tiles">
-        @foreach($tiles as [$label, $value, $sub, $icon, $tone])
-            <div class="an-tile">
+        @foreach($tiles as [$label, $value, $sub, $icon, $tone, $list])
+            <a class="an-tile" href="{{ $listBase . '/' . $list . '?' . $listQuery }}" title="See the list: {{ $label }}">
                 <div><div class="an-tile-label">{{ $label }}</div><div class="an-tile-value">{{ $value }}</div><div class="an-tile-sub">{{ $sub }}</div></div>
                 <span class="an-tile-icon {{ $tone }}">{!! \App\Support\SidebarMenu::icon($icon, 'an-ico') !!}</span>
-            </div>
+            </a>
         @endforeach
     </div>
 
