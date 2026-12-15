@@ -119,12 +119,16 @@ class AnalyticsListController extends Controller
 
     protected function exams($query, bool $readyOnly): array
     {
-        $own = auth()->user()->role === 'faculty';
+        // Faculty open their own exam in the Assessment Generator; the Dean and Program Head
+        // open it for viewing only (ExamViewController).
+        $role = auth()->user()->role;
+        $open = fn ($exam) => $role === 'faculty'
+            ? url('/faculty/exam-generator?exam=' . $exam->id)
+            : url(str_replace('_', '-', $role) . '/analytics/exams/' . $exam->id);
         $rows = $query->when($readyOnly, fn ($q) => $q->where('status', 'finalized'))
             ->with(['programAssignment.course', 'faculty'])->latest()->get()
             ->map(fn ($exam) => [
-                // Only its own instructor can open an exam; others see it in the list.
-                $own ? ['text' => $exam->title, 'url' => url('/faculty/exam-generator?exam=' . $exam->id)] : $exam->title,
+                ['text' => $exam->title, 'url' => $open($exam)],
                 $exam->programAssignment?->course ? $exam->programAssignment->course->code . ' — ' . $exam->programAssignment->course->title : '—',
                 $exam->grading_period,
                 $exam->faculty->name ?? '—',

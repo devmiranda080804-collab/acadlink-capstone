@@ -29,6 +29,7 @@ use App\Http\Controllers\Admin\TemplateApprovalController;
 use App\Http\Controllers\Secretary\TemplateDistributionController;
 use App\Http\Controllers\AnalyticsListController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\ExamViewController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\ProgramHead\DashboardController as PHDashboardController;
 use App\Http\Controllers\Secretary\DashboardController as SecDashboardController;
@@ -222,6 +223,8 @@ Route::middleware('role:admin')->prefix('admin')->group(function () {
     Route::delete('/program-assignment/{assignment}', [ProgramAssignmentController::class, 'destroy']);
 
     Route::get('/analytics', [AdminAnalyticsController::class, 'index']);
+    Route::get('/analytics/exams/{exam}', [ExamViewController::class, 'viewOnly'])->whereNumber('exam');
+    Route::get('/analytics/exams/{exam}/file', [ExamViewController::class, 'viewOnlyFile'])->whereNumber('exam');
     Route::get('/analytics/{list}', [AnalyticsListController::class, 'show'])->whereIn('list', array_keys(AnalyticsListController::LISTS));
     Route::get('/settings', [AdminSettingsController::class, 'index']);
     Route::put('/settings', [AdminSettingsController::class, 'update']);
@@ -292,6 +295,8 @@ Route::middleware(['role:program_head', \App\Http\Middleware\UseActiveProgram::c
     Route::delete('/submissions/{requirement}', [PHSubmissionController::class, 'destroy']);
 
     Route::get('/analytics', [PHAnalyticsController::class, 'index']);
+    Route::get('/analytics/exams/{exam}', [ExamViewController::class, 'viewOnly'])->whereNumber('exam');
+    Route::get('/analytics/exams/{exam}/file', [ExamViewController::class, 'viewOnlyFile'])->whereNumber('exam');
     Route::get('/analytics/{list}', [AnalyticsListController::class, 'show'])->whereIn('list', array_keys(AnalyticsListController::LISTS));
 });
 
